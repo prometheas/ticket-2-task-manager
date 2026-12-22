@@ -24,7 +24,7 @@ export const githubIssues: TicketSource = {
 
   async extract(d, ctx) {
     const [, owner, repo, kind, num] = new URL(d.url).pathname.match(PATH)!;
-    const base: Ticket = { sourceId: 'github', instance: 'github.com', key: d.key, title: d.key, url: d.url, labels: [], project: { key: `${owner}/${repo}` }, fidelity: 'url' };
+    const base: Ticket = { sourceId: 'github', instance: 'github.com', key: d.key, title: d.key, url: d.url, labels: [], project: { key: repo ?? '', name: `${owner}/${repo}` }, fidelity: 'url' };
     try {
       const headers: Record<string, string> = { Accept: 'application/vnd.github+json' };
       const token = ctx.account?.settings.token;
