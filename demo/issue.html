@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>[{{KEY}}] {{TITLE}} - Demo Jira</title>
+<style>
+  body{margin:0;font:14px/1.5 -apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;color:#172b4d;background:#fff}
+  header{display:flex;gap:16px;align-items:center;padding:10px 20px;border-bottom:1px solid #dfe1e6;background:#fff}
+  header .logo{font-weight:700;color:#0052cc}
+  nav{display:flex;gap:16px;color:#42526e}
+  main{max-width:1100px;margin:0 auto;display:grid;grid-template-columns:1fr 320px;gap:32px;padding:24px 20px}
+  .bc{color:#42526e;font-size:13px}
+  h1{font-size:24px;margin:8px 0 16px}
+  .desc{white-space:pre-wrap}
+  aside .field{display:grid;grid-template-columns:110px 1fr;gap:8px;padding:8px 0;border-bottom:1px solid #ebecf0;font-size:13px}
+  aside .field b{color:#6b778c;font-weight:600}
+  .status{display:inline-block;background:#0052cc;color:#fff;border-radius:3px;padding:2px 8px;font-weight:700;font-size:12px}
+  .hint{margin-top:24px;padding:12px;background:#fffae6;border-radius:4px;font-size:13px}
+</style></head>
+<body>
+<header><span class="logo">✦ Demo Jira</span><nav><span>Your work</span><span>Projects</span><span>Filters</span><span>Dashboards</span></nav></header>
+<main>
+  <section>
+    <div class="bc">Projects / Demo Project / <a href="/browse/{{KEY}}">{{KEY}}</a></div>
+    <h1 data-testid="issue.views.issue-base.foundation.summary.heading">{{TITLE}}</h1>
+    <h3>Description</h3>
+    <p class="desc">This page is a stand-in for a Jira Cloud issue. The extension reads it the same way it reads a real one: it calls <code>/rest/api/3/issue/{{KEY}}</code> on this host with your cookies, and falls back to scraping this heading if the API says no.</p>
+    <div class="hint">Try: the floating button bottom-right, the toolbar popup, <kbd>⌥⇧S</kbd>, or right-click → “Send ticket to task app…”. Other demo issues: <a href="/browse/DEMO-7">DEMO-7</a>, <a href="/browse/DEMO-13">DEMO-13</a>, and the <a href="/board">board view</a>.</div>
+  </section>
+  <aside>
+    <div class="field"><b>Status</b><span><span class="status" data-testid="issue.views.issue-base.foundation.status.status-field-wrapper">{{STATUS}}</span></span></div>
+    <div class="field"><b>Assignee</b><span>{{ASSIGNEE}}</span></div>
+    <div class="field"><b>Reporter</b><span>See API</span></div>
+    <div class="field"><b>Project</b><span>Demo Project (DEMO)</span></div>
+  </aside>
+</main>
+</body></html>

@@ -1,0 +1,19 @@
+{
+  "name": "ticket-2-task-manager",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.33.0",
+  "scripts": {
+    "dev": "pnpm --filter @t2tm/extension dev",
+    "dev:firefox": "pnpm --filter @t2tm/extension dev:firefox",
+    "build": "pnpm --filter @t2tm/extension build",
+    "build:firefox": "pnpm --filter @t2tm/extension build:firefox",
+    "build:safari": "pnpm --filter @t2tm/extension build:safari",
+    "zip": "pnpm --filter @t2tm/extension zip",
+    "typecheck": "pnpm -r typecheck",
+    "demo": "node scripts/demo-server.mjs"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.0"
+  }
+}
