@@ -1,0 +1,105 @@
+# AGENTS.md
+
+Operating manual for anyone (human or coding agent) working in this repo.
+Keep it current: when you change how the project is built, run, tested, or
+laid out, change this file in the same commit.
+
+## What this is
+
+ticket-2-task-manager is a cross-browser (Chrome, Firefox, Safari) extension
+that turns a ticket page (Jira, GitHub Issues, ...) into a task in a personal
+task app (OmniFocus, Things, Todoist, ...). Successor to the author's
+jira-2-omnifocus Chrome extension. Pre-release; see `docs/ROADMAP.md` for the
+milestone sequence and `docs/SPIKE-NOTES.md` for what the UX spike taught.
+
+Design rules that outrank convenience:
+
+- Provider-neutral contracts. UI and engine code talk to `TicketSource` and
+  `TaskSink` from `packages/core`; nothing outside `packages/providers` may
+  name a specific tracker or task app.
+- Many accounts per tracker. A tracker account is keyed by (source id,
+  instance host). Never assume one Jira or one GitHub.
+- Cross-browser from the start. Use WXT's `browser` API, not `chrome.*`.
+  Anything Chrome-only needs a documented fallback for Firefox and Safari.
+
+## Toolchain: nix only
+
+System-level dependencies live in `flake.nix` and nowhere else. Do not assume
+`node`, `pnpm`, or `gh` are on the host PATH; they usually are not.
+
+- Enter the shell: `nix develop` (or `direnv allow` once, then automatic).
+- One-off command: `nix develop -c pnpm typecheck`.
+- Adding a system dependency (a CLI, a runtime, a browser for tests): add it
+  to `packages` in `flake.nix`, run `nix flake lock` if inputs changed, verify
+  with `nix develop -c <tool> --version`, and document why here or in a
+  comment in the flake. Never suggest Homebrew, `npm i -g`, or `npx` for
+  tools; `npx` is not available outside the shell.
+- Project (npm) dependencies go in the relevant `package.json` via
+  `pnpm add`, never in the flake.
+- The pnpm version is pinned by `packageManager` in the root `package.json`;
+  nixpkgs' pnpm self-switches to it. Bump both together only on purpose.
+- Playwright: the shell exports `PLAYWRIGHT_BROWSERS_PATH` pointing at
+  nix-provided browsers and `PLAYWRIGHT_NIX_VERSION`. When adding the npm
+  `playwright` package, pin it to that version or the browsers will not match.
+- Safari packaging needs Xcode (`xcrun safari-web-extension-packager`), which
+  nix cannot provide. Treat it as a documented host requirement, macOS only.
+
+## Layout
+
+```
+flake.nix, .envrc         system toolchain (see above)
+pnpm-workspace.yaml       workspaces: packages/*, apps/*
+packages/core             contracts, types, template engine, registry
+packages/providers        sources (jira, github) and sinks (omnifocus, things, todoist)
+apps/extension            WXT extension: entrypoints/{background,popup,options,ticket.content}
+scripts/demo-server.mjs   fake Jira on http://localhost:4173 for local testing
+demo/                     HTML served by the demo server
+docs/                     ROADMAP.md, SPIKE-NOTES.md
+```
+
+Build output (`apps/extension/.output`, `.wxt`) is generated and ignored.
+Never commit it.
+
+## Commands (inside the shell)
+
+```
+pnpm install              once per worktree
+pnpm typecheck            all workspaces; must pass before commit
+pnpm build                Chrome MV3 -> apps/extension/.output/chrome-mv3
+pnpm build:firefox        Firefox MV2
+pnpm build:safari         Safari (then package with Xcode)
+pnpm zip                  store-ready zips
+pnpm dev                  WXT dev mode with a live Chrome
+pnpm demo                 fake Jira for testing; stays up until killed
+```
+
+Load an unpacked build from the `.output/<target>` directory. Headless smoke
+tests must use Playwright's own Chromium; branded Chrome refuses
+`--load-extension`.
+
+## Git workflow
+
+The repo is cloned bare with one worktree per branch, as siblings of `.bare`.
+
+- Every change starts from `origin/main` on a branch named after a work item,
+  in a worktree named `<issue-number>-<slug>`:
+  `git worktree add ../<n>-<slug> -b <type>/<n>-<slug> origin/main`.
+- Conventional commits. Subject under 72 chars, a body with the key details,
+  a footer with `Refs: #<n>` or `Closes: #<n>`. No agent attribution lines
+  beyond what the operator's tooling requires.
+- Pull requests are squash-merged; the squash title should carry the PR
+  number.
+- When citing an issue or PR anywhere, say what it is, never a bare number.
+- Do not push or open PRs unless asked.
+
+## Maintaining this file and the docs
+
+- `AGENTS.md`: commands, layout, toolchain, workflow. Update in the same
+  commit as the change it describes.
+- `README.md`: user-facing status, features, load instructions. Keep its
+  toolchain section consistent with `flake.nix`.
+- `docs/ROADMAP.md`: milestones and open decisions. Record a decision when it
+  is made; do not leave the roadmap describing a path that was abandoned.
+- `docs/SPIKE-NOTES.md`: findings from throwaway work that feed real design.
+  Append, do not rewrite history.
+- `CLAUDE.md` only imports this file. Put instructions here, not there.

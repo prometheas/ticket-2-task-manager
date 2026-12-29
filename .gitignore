@@ -35,3 +35,14 @@ jspm_packages
 
 # Optional REPL history
 .node_repl_history
+
+# build
+.output/
+.wxt/
+node_modules/
+*.tsbuildinfo
+.DS_Store
+
+# direnv / nix
+.direnv/
+result
