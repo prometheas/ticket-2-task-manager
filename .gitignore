@@ -42,3 +42,7 @@ jspm_packages
 node_modules/
 *.tsbuildinfo
 .DS_Store
+
+# direnv / nix
+.direnv/
+result

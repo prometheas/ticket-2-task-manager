@@ -32,10 +32,10 @@ demo/ + scripts/     a fake Jira Cloud on http://localhost:4173 so you can try i
 
 ## Run it
 
-Toolchain comes from the flake (`nix develop`) or any Node 22 + pnpm 10.
+Toolchain comes from the flake: `nix develop`, or `direnv allow` once. Node, pnpm, gh and Playwright browsers are all provided; nothing is expected on the host PATH. See `AGENTS.md`.
 
 ```sh
-nix develop            # or make sure node 22 + pnpm are on PATH
+nix develop            # system toolchain from flake.nix
 pnpm install
 pnpm build             # Chrome  → apps/extension/.output/chrome-mv3
 pnpm build:firefox     # Firefox → apps/extension/.output/firefox-mv2
