@@ -1,6 +1,6 @@
 # ticket-2-task-manager: road to beta
 
-Draft 2026-12-22. Successor to jira-2-omnifocus (Jira detail page -> "Send to OmniFocus" button, Mail Drop support; limitation: detail page only).
+Draft 2026-12-22, decisions updated 2026-12-30. Successor to jira-2-omnifocus (Jira detail page -> "Send to OmniFocus" button, Mail Drop support; limitation: detail page only).
 
 Goals: TypeScript; Chrome, Firefox, Safari; provider-neutral interfaces; many ticket trackers, many task apps; multiple accounts per tracker.
 
@@ -67,11 +67,19 @@ Goals: TypeScript; Chrome, Firefox, Safari; provider-neutral interfaces; many ti
 - Stored-data migration path (account schema versioning) so beta users survive upgrades.
 - Beta exit criteria defined up front: crash-free sessions, provider coverage, open-issue thresholds, then 1.0.
 
-## Decisions needed before M0 ends
-1. Framework: WXT vs Plasmo vs hand-rolled.
-2. UI layer: none / Preact / Svelte / React for popup and options.
-3. Repo shape: pnpm monorepo (core, providers, extension) vs single package.
-4. First provider pair and OmniFocus channel.
-5. Jira auth model (session vs API token vs OAuth).
-6. Safari: pay for Apple Developer program now or defer to M4.
-7. Telemetry stance (default none).
+## Decisions
+
+Settled during the spike (branch `spike/3-ux-prototype`, see `docs/SPIKE-NOTES.md`):
+
+1. **Framework: WXT** (2026-12-22). Vite-based, MV3 for Chromium and MV2 for Firefox from one source, shadow-root UI helper proved itself.
+2. **UI layer: React** (2026-12-22). Shared components across content script, popup and options worked; revisit only if bundle size bites.
+3. **Repo shape: pnpm monorepo** (2026-12-22). `packages/core`, `packages/providers`, `apps/extension`.
+4. **First pair: Jira Cloud + OmniFocus via URL scheme** (2026-12-29). Mail Drop stays as the second OmniFocus channel.
+5. **Apple Reminders ships via a Shortcuts bridge in alpha** (2026-12-30), with a signed `.shortcut` for one-click import. iCloud CalDAV is the candidate for the real integration; decide by M5.
+
+Still open:
+
+6. Jira auth model for Server/DC (session vs API token vs OAuth). Cloud works on session cookies.
+7. Safari: pay for the Apple Developer program now or defer to M4.
+8. Telemetry stance (default none).
+9. Credential storage beyond `storage.local` (M3).

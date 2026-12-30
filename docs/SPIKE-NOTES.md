@@ -1,4 +1,4 @@
-# Spike notes (2026-12-22)
+# Spike notes (2026-12-22 to 2026-12-30)
 
 What the throwaway prototype taught, to feed the proper M1 contract design.
 
@@ -18,6 +18,16 @@ What the throwaway prototype taught, to feed the proper M1 contract design.
 - **Credential storage.** `storage.local` is fine for a spike only.
 - **Jira identity without API.** Boards and some tenants block `/rest/api/3/myself` for content scripts under strict CSP or SSO; need a DOM fallback.
 - **Template language.** `{{placeholder}}` substitution was enough. Conditionals (`{{#dueDate}}`) came up immediately when writing the default note.
+
+## Second session (2026-12-29/30): tire-kicking on Chrome
+
+Tested by hand on Chrome against the demo Jira: pill, review panel, settings in a tab, OmniFocus via URL scheme, Apple Reminders via a Shortcut. Not yet tested: Firefox build, Safari packaging, GitHub source, board `?selectedIssue=` flow, popup, keyboard command, templates tab, the second-app picker.
+
+- **Apple Reminders has no add URL.** Bridged through `shortcuts://run-shortcut?name=…&input=text&text=<json>`; a user-built Shortcut parses the dictionary and runs Add New Reminder. It works, and it took four screenshots to get the Shortcut right: the first action must be bound to Shortcut Input explicitly, the Tags field rejects key-extraction chips and needs a separate Get Dictionary Value, Priority must stay empty. Beta users will not do this. Options for the real product: ship a signed `.shortcut` (the `shortcuts sign` CLI can produce one) for one-click import, or go to iCloud CalDAV (VTODO) for an API-fidelity integration that works from any browser on any OS.
+- **The draft needs the ticket URL as a first-class field.** Reminders has a URL slot, so do Things and Todoist. `TaskDraft.url` was added mid-spike; the real model should carry it from the start, separate from the note body.
+- **Sinks want structured capability, not just booleans.** Reminders tags take a list, Todoist a project id, OmniFocus a context name. `capabilities: { tags: boolean }` was enough to hide fields, not enough to shape them.
+- **Fire-and-forget delivery needs a verification story.** URL-scheme and Shortcut sends report "handed to X" and nothing more. Users asked "did it work?" within the first minute. CalDAV and REST sinks can answer; URL sinks cannot, and the UI should say so plainly.
+- **Shortcuts CLI as a test harness.** `shortcuts run <name> --input-path file.json` reproduces a send without the browser. Same idea as the demo server: every bridge should have a browser-free way to exercise it.
 
 ## Mechanics worth keeping
 
