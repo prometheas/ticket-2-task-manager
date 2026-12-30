@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createRegistry } from '../src/index';
 
 describe('createRegistry', () => {
-  it('starts with no sources', () => {
-    expect(createRegistry().sources()).toHaveLength(0);
+  it('registers the Jira source', () => {
+    expect(createRegistry().sources().map((source) => source.id)).toEqual(['jira']);
   });
 });
