@@ -1,5 +1,5 @@
 {
-  "extends": "./.wxt/tsconfig.json",
+  "extends": ["../../tsconfig.base.json", "./.wxt/tsconfig.json"],
   "compilerOptions": {
     "strict": true,
     "noUncheckedIndexedAccess": true,
