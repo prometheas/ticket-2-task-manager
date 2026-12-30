@@ -85,8 +85,9 @@ the extension; names come from the registry.
 ## Decisions made here (my calls)
 
 - Content script executes `open-url`; background never navigates tabs in M2.
-- Tags for OmniFocus URL scheme: `tags: { shape: 'single', separator: ',' }`
-  folded into the `context` parameter; Mail Drop puts tags on the note.
+- Tags for OmniFocus: `tags: { shape: 'list' }`; the URL scheme sends them
+  comma-joined in `context` (OmniFocus's documented form, to be confirmed
+  live), Mail Drop lists them on the note.
 - Jira priority mapping: Highest/High → `high`, Medium → `medium`,
   Low/Lowest → `low`, anything else keeps the label with no level.
 - Jira identity `externalId` is the Atlassian `accountId`.

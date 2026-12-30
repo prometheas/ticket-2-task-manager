@@ -1,4 +1,4 @@
-import type { SinkAccount, SinkContext, TaskDraft } from '@t2tm/core';
+import { deliver, type SinkAccount, type SinkContext, type TaskDraft } from '@t2tm/core';
 import { describe, expect, it } from 'vitest';
 import { omnifocus } from '../src/sinks/omnifocus';
 import { qs } from '../src/sinks/url-scheme';
@@ -101,6 +101,22 @@ describe('omnifocus send over Mail Drop', () => {
       });
     },
   );
+});
+
+describe('omnifocus through deliver', () => {
+  async function delivered(a: SinkAccount): Promise<Record<string, string>> {
+    const result = await deliver(omnifocus, { ...draft, tags: ['a', 'b'] }, a, ctx);
+    if (result.kind !== 'open-url') throw new Error(`expected open-url, got ${result.kind}`);
+    return params(result.url);
+  }
+
+  it('sends several tags to the URL scheme as a comma-separated context', async () => {
+    expect((await delivered(urlAccount)).context).toBe('a,b');
+  });
+
+  it('lists several tags on the Mail Drop body', async () => {
+    expect((await delivered(maildropAccount)).body).toMatch(/\n\nTags: a, b$/);
+  });
 });
 
 describe('qs', () => {
