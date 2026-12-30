@@ -18,9 +18,12 @@ Design rules that outrank convenience:
   `TaskSink` from `packages/core`; nothing outside `packages/providers` may
   name a specific tracker or task app.
 - Many accounts per tracker. A tracker account is keyed by (source id,
-  instance host). Never assume one Jira or one GitHub.
+  instance host, identity external id). Never assume one Jira or one GitHub.
 - Cross-browser from the start. Use WXT's `browser` API, not `chrome.*`.
   Anything Chrome-only needs a documented fallback for Firefox and Safari.
+- Providers must pass `sourceContract`/`sinkContract` from
+  `@t2tm/core/testing`; a provider without a passing contract suite does not
+  merge.
 
 ## Toolchain: nix only
 
@@ -49,13 +52,14 @@ System-level dependencies live in `flake.nix` and nowhere else. Do not assume
 ```
 flake.nix, .envrc         system toolchain (see above)
 pnpm-workspace.yaml       workspaces: packages/*, apps/*
-packages/core             contracts, types, template engine, registry
-packages/providers        sources (jira, github) and sinks (omnifocus, things, todoist)
-apps/extension            WXT extension: entrypoints/{background,popup,options,ticket.content}
-scripts/demo-server.mjs   fake Jira on http://localhost:4173 for local testing
-demo/                     HTML served by the demo server
-docs/                     ROADMAP.md, SPIKE-NOTES.md
+packages/core             domain, contracts, template engine, registry, engine;
+                          testing/ is the contract kit, exported as @t2tm/core/testing
+docs/adr                  architecture decision records
+docs/superpowers          specs and plans
 ```
+
+`packages/providers`, `apps/extension`, `scripts/demo-server.mjs` and `demo/`
+arrive with M2 from the `spike/3-ux-prototype` branch.
 
 Build output (`apps/extension/.output`, `.wxt`) is generated and ignored.
 Never commit it.
@@ -65,6 +69,12 @@ Never commit it.
 ```
 pnpm install              once per worktree
 pnpm typecheck            all workspaces; must pass before commit
+pnpm test                 all workspaces; Vitest
+```
+
+These return with M2:
+
+```
 pnpm build                Chrome MV3 -> apps/extension/.output/chrome-mv3
 pnpm build:firefox        Firefox MV2
 pnpm build:safari         Safari (then package with Xcode)

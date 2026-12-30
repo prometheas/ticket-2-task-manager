@@ -1,0 +1,11 @@
+# Architecture decision records
+
+This folder records the architecture decisions behind `packages/core`, one file per decision.
+Each record gives its status, context, decision and consequences.
+
+- [0001: Split sources by runtime](0001-runtime-split.md)
+- [0002: Merge ticket layers by fidelity](0002-fidelity-merge.md)
+- [0003: Structured sink capabilities](0003-structured-capabilities.md)
+- [0004: A tiny Mustache-shaped template language](0004-template-language.md)
+- [0005: Account identity and credential references](0005-account-identity-and-credential-refs.md)
+- [0006: The host opens delivery URLs](0006-host-executed-delivery.md)
