@@ -30,7 +30,9 @@ export default defineContentScript({
         listener(state);
         return () => listeners.delete(listener);
       },
-      openSettings: () => void sendToBackground({ type: 'settings:open' }),
+      openSettings: () =>
+        // Fails once the extension has been reloaded under this tab; nothing to do about it here.
+        void sendToBackground({ type: 'settings:open' }).catch(() => {}),
     };
 
     let mounted: ReturnType<typeof mountPanel> | null = null;

@@ -67,8 +67,9 @@ export function createHandlers(deps: HandlerDeps): Handlers {
       let api;
       try {
         api = await registry.source(sourceId).connector.fetchTicket(detected, ctx);
-      } catch {
+      } catch (err) {
         // The page and url layers still make a usable ticket.
+        console.debug('[t2tm] ticket:resolve fell back', err);
         api = undefined;
       }
       return mergeLayers({ url, dom: page, api });

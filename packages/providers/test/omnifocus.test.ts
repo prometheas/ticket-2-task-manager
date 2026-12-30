@@ -90,7 +90,11 @@ describe('omnifocus send over Mail Drop', () => {
     expect(params(url).body).toBe('Line one\nLine two?\n\nTags: a, b');
   });
 
-  it.each([{ channel: 'maildrop', maildrop: '' }, { channel: 'maildrop' }] as Record<string, string>[])(
+  it.each([
+    { channel: 'maildrop', maildrop: '' },
+    { channel: 'maildrop', maildrop: '  \t ' },
+    { channel: 'maildrop' },
+  ] as Record<string, string>[])(
     'fails without retry when the address is missing (%o)',
     async (settings) => {
       const result = await omnifocus.send(draft, account(settings), ctx);

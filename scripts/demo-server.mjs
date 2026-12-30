@@ -42,4 +42,4 @@ createServer((req, res) => {
     return send(200, 'text/html', html('board.html').replace('{{CARDS}}', cards).replace('{{DETAIL}}', detail).replace('{{ISSUES_JSON}}', JSON.stringify(Object.fromEntries(Object.entries(issues).map(([k, i]) => [k, { summary: i.summary }])))));
   }
   send(404, 'text/plain', 'not found');
-}).listen(PORT, () => console.log(`Demo Jira at http://localhost:${PORT}/browse/DEMO-42  (board: http://localhost:${PORT}/board)`));
+}).listen(PORT, '127.0.0.1', () => console.log(`Demo Jira at http://localhost:${PORT}/browse/DEMO-42  (board: http://localhost:${PORT}/board)`));

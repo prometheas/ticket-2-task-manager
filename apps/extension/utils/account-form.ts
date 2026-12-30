@@ -48,6 +48,7 @@ export const SAMPLE_TICKET: Ticket = {
   type: 'Bug',
   priority: { label: 'High', level: 'high' },
   assignee: { name: 'Jane Doe' },
+  reporter: { name: 'Sam Lee' },
   project: { key: 'ABC', name: 'Sample Project' },
   labels: ['frontend'],
   description: 'Tapping Checkout does nothing on small screens.\nSeen after adding an item to the cart.',

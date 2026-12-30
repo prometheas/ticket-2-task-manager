@@ -35,7 +35,7 @@ export const omnifocus: TaskSink = {
   delivery: (account) => (account.settings.channel === 'maildrop' ? 'mail' : 'url-scheme'),
   async send(draft, account) {
     if (account.settings.channel === 'maildrop') {
-      const to = account.settings.maildrop;
+      const to = account.settings.maildrop?.trim();
       if (!to) {
         return { kind: 'error', retryable: false, message: `${account.label} has no Mail Drop address.` };
       }
