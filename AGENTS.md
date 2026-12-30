@@ -63,7 +63,11 @@ apps/extension            the WXT browser extension
   entrypoints/            background.ts, ticket.content/ (pill, panel), options/
   utils/                  handlers, messaging, storage, manifest matches
   components/             React components shared by the panel and options page
+  hooks/                  React hooks shared by the panel and options page
+  assets/                 shared stylesheet
+  test/                   Vitest unit tests
   e2e/                    Playwright smoke test
+  playwright.config.ts    smoke test setup; starts the demo server
 scripts/demo-server.mjs   fake Jira on http://localhost:4173
 demo/                     the pages the demo server serves
 docs/adr                  architecture decision records

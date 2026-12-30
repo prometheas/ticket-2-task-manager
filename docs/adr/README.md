@@ -1,6 +1,6 @@
 # Architecture decision records
 
-This folder records the architecture decisions behind `packages/core`, one file per decision.
+This folder records the project's architecture decisions, one file per decision.
 Each record gives its status, context, decision and consequences.
 
 - [0001: Split sources by runtime](0001-runtime-split.md)
