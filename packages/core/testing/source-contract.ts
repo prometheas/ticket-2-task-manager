@@ -3,15 +3,19 @@ import { JSDOM } from 'jsdom';
 import { describe, expect, it } from 'vitest';
 import { hostRuleMatches } from '../src/contracts/hosts';
 import type { Detected, TicketSource } from '../src/contracts/source';
+import type { TrackerAccount } from '../src/domain/account';
 import { TICKET_KEYS, type Ticket } from '../src/domain/ticket';
-import { itIsRenderable } from './common';
+import { expectNoSecretSettings, itIsRenderable } from './common';
 import { PURITY_GLOBALS, withThrowingGlobals } from './purity';
 
 export interface SourceFixtures {
   detect: { url: string; instances?: string[]; expect: Detected | null }[];
   page: { html: string; detected: Detected; expect: Partial<Ticket> };
   api: { response: unknown; detected: Detected; expect: Partial<Ticket> };
+  accounts?: TrackerAccount[];
 }
+
+const FOREIGN_URLS = ['https://example.org/', 'https://not-a-ticket.test/x'];
 
 function expectTicket(actual: Partial<Ticket>, expected: Partial<Ticket>): void {
   expect(actual).toMatchObject(expected);
@@ -36,6 +40,15 @@ export function sourceContract(source: TicketSource, fx: SourceFixtures): void {
       }
     });
 
+    it('answers null, without throwing, for a URL that is not its own', () => {
+      for (const url of FOREIGN_URLS) expect(source.page.detect(url, []), url).toBeNull();
+    });
+
+    it('expects a title from the page or the API', () => {
+      const titles = [fx.page.expect.title, fx.api.expect.title];
+      expect(titles.some((title) => typeof title === 'string' && title !== '')).toBe(true);
+    });
+
     it('reads the page from the given document only', () => {
       const doc = new JSDOM(fx.page.html).window.document;
       const ticket = withThrowingGlobals(PURITY_GLOBALS, () => source.page.readPage(fx.page.detected, doc));
@@ -52,6 +65,14 @@ export function sourceContract(source: TicketSource, fx: SourceFixtures): void {
       );
       expectTicket(ticket, fx.api.expect);
     });
+
+    const { accounts } = fx;
+    if (accounts) {
+      it('keeps secrets out of account settings', () => {
+        expect(accounts.length).toBeGreaterThan(0);
+        expectNoSecretSettings(source.settings, accounts);
+      });
+    }
 
     itIsRenderable(source);
 

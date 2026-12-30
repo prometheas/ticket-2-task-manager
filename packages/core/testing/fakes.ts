@@ -83,6 +83,18 @@ export const fakeSourceFixtures: SourceFixtures = {
     detected,
     expect: { title: 'Fix login', status: 'Open' },
   },
+  accounts: [
+    {
+      id: 'fake-tracker',
+      sourceId: 'fake',
+      instance: 'fake.test',
+      label: 'Fake tracker',
+      credentials: {},
+      settings: {},
+      defaults: {},
+      discoveredAt: '2026-12-30T00:00:00.000Z',
+    },
+  ],
 };
 
 function fakeAccount(channel: 'api' | 'url'): SinkAccount {

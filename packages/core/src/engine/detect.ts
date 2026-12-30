@@ -7,7 +7,13 @@ export function detect(
   instancesBySource: Record<string, readonly string[]>,
 ): { source: TicketSource; detected: Detected } | null {
   for (const source of sources) {
-    const detected = source.page.detect(url, instancesBySource[source.id] ?? []);
+    let detected: Detected | null;
+    try {
+      detected = source.page.detect(url, instancesBySource[source.id] ?? []);
+    } catch {
+      // As in `safeReadPage`: one provider's bug must not take down the others.
+      detected = null;
+    }
     if (detected) return { source, detected };
   }
   return null;

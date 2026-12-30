@@ -1,5 +1,11 @@
 import type { Ticket } from '../domain/ticket';
 
+/** The calendar date where the user is, which `toISOString` (UTC) is not. */
+function localDate(d: Date): string {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
 export function ticketVars(t: Ticket, now: Date = new Date()): Record<string, string> {
   return {
     key: t.key,
@@ -18,7 +24,7 @@ export function ticketVars(t: Ticket, now: Date = new Date()): Record<string, st
     source: t.source,
     description: t.description ?? '',
     dueDate: t.dueDate ?? '',
-    today: now.toISOString().slice(0, 10),
+    today: localDate(now),
   };
 }
 
@@ -39,5 +45,5 @@ export const PLACEHOLDERS: { key: string; help: string }[] = [
   { key: 'source', help: 'Kind of tracker the ticket came from' },
   { key: 'description', help: 'Ticket description' },
   { key: 'dueDate', help: 'Due date, YYYY-MM-DD' },
-  { key: 'today', help: "Today's date in UTC, YYYY-MM-DD" },
+  { key: 'today', help: "Today's date, YYYY-MM-DD" },
 ];

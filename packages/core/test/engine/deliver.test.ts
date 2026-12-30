@@ -249,4 +249,16 @@ describe('deliver', () => {
     });
     expect(send).not.toHaveBeenCalled();
   });
+
+  test.each([undefined, null, {}])(
+    'turns a send that resolves %s into a non-retryable contract violation',
+    async (value) => {
+      const sink = makeSink('api', vi.fn<TaskSink['send']>(async () => value as unknown as SendResult));
+      await expect(deliver(sink, draft, account, ctx)).resolves.toEqual({
+        kind: 'error',
+        message: 'contract violation: fake send() returned no result',
+        retryable: false,
+      });
+    },
+  );
 });

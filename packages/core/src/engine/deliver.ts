@@ -80,6 +80,13 @@ export async function deliver(
     return { kind: 'error', message: errorMessage(e), retryable: true };
   }
 
+  if (typeof (result as Partial<SendResult> | null | undefined)?.kind !== 'string') {
+    return {
+      kind: 'error',
+      message: `contract violation: ${sink.id} send() returned no result`,
+      retryable: false,
+    };
+  }
   if (!allows(delivery, result.kind)) {
     return {
       kind: 'error',

@@ -18,10 +18,10 @@ export const DEFAULT_TEMPLATE: TaskTemplate = {
   carryPriority: true,
 };
 
-export type Node =
+export type TemplateNode =
   | { kind: 'text'; text: string }
   | { kind: 'var'; name: string }
-  | { kind: 'section'; name: string; inverted: boolean; children: Node[] };
+  | { kind: 'section'; name: string; inverted: boolean; children: TemplateNode[] };
 
 export class TemplateError extends Error {
   readonly offset: number;

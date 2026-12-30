@@ -6,6 +6,13 @@ export const PURITY_GLOBALS = [
   'window',
   'localStorage',
   'XMLHttpRequest',
+  'self',
+  'location',
+  'navigator',
+  'sessionStorage',
+  'indexedDB',
+  'WebSocket',
+  'Image',
 ] as const;
 
 export class PurityViolation extends Error {

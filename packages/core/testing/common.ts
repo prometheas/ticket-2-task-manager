@@ -20,3 +20,14 @@ export function itIsRenderable(subject: { settings: FieldSpec[] }): void {
     expect(() => JSON.stringify(subject, (_, v) => (typeof v === 'function' ? undefined : v))).not.toThrow();
   });
 }
+
+export function expectNoSecretSettings(
+  fields: FieldSpec[],
+  accounts: { id: string; settings: Record<string, string> }[],
+): void {
+  const secrets = fields.filter((f) => f.kind === 'secret').map((f) => f.key);
+  for (const account of accounts) {
+    const leaked = Object.keys(account.settings).filter((key) => secrets.includes(key));
+    expect(leaked, account.id).toEqual([]);
+  }
+}

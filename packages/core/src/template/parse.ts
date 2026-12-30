@@ -1,11 +1,11 @@
 import { TemplateError } from './types';
-import type { Node } from './types';
+import type { TemplateNode } from './types';
 
 const TAG = /\{\{\s*([#^/]?)\s*(\w+)\s*\}\}/g;
 
-export function parse(src: string): Node[] {
-  const root: Node[] = [];
-  const open: { name: string; offset: number; parent: Node[] }[] = [];
+export function parse(src: string): TemplateNode[] {
+  const root: TemplateNode[] = [];
+  const open: { name: string; offset: number; parent: TemplateNode[] }[] = [];
   let children = root;
   let end = 0;
 
@@ -15,7 +15,7 @@ export function parse(src: string): Node[] {
     end = match.index + tag.length;
 
     if (sigil === '#' || sigil === '^') {
-      const section: Node = { kind: 'section', name, inverted: sigil === '^', children: [] };
+      const section: TemplateNode = { kind: 'section', name, inverted: sigil === '^', children: [] };
       children.push(section);
       open.push({ name, offset: match.index, parent: children });
       children = section.children;

@@ -101,6 +101,16 @@ describe('Registry', () => {
     ]);
   });
 
+  it('skips a source whose detect throws', () => {
+    const broken = source('broken', 'tickets.example', []);
+    broken.page.detect = () => {
+      throw new Error('boom');
+    };
+    const registry = new Registry().addSource(broken).addSource(second);
+
+    expect(registry.detect(url, {})?.source).toBe(second);
+  });
+
   it('does not pass the instances of one source to another', () => {
     const registry = new Registry()
       .addSource(source('a', 'a.example', []))

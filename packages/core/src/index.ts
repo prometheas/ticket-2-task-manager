@@ -23,7 +23,7 @@ export type {
 
 export { parse } from './template/parse';
 export { render } from './template/render';
-export type { Node, TaskTemplate } from './template/types';
+export type { TemplateNode, TaskTemplate } from './template/types';
 export { DEFAULT_TEMPLATE, TemplateError } from './template/types';
 export { PLACEHOLDERS, ticketVars } from './template/vars';
 

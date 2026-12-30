@@ -59,6 +59,9 @@ describe('ticketVars', () => {
   test('today is YYYY-MM-DD of the given clock', () =>
     expect(ticketVars(t, new Date('2026-12-30T10:00:00Z')).today).toBe('2026-12-30'));
 
+  test('today is the local calendar date, not the UTC one', () =>
+    expect(ticketVars(t, new Date(2026, 11, 31, 23, 30)).today).toBe('2026-12-31'));
+
   test('PLACEHOLDERS lists the same keys in the same order, each with help', () => {
     expect(PLACEHOLDERS.map((p) => p.key)).toEqual(Object.keys(ticketVars(t)));
     for (const p of PLACEHOLDERS) expect(p.help).toMatch(/^[^\n]+$/);
