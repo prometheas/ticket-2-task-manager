@@ -66,6 +66,8 @@ test('follows in-app navigation on the board', async () => {
   await page.goto('/board');
   await expect(page.locator('html')).toHaveAttribute('data-extension-started', 'true');
   await expect(panel()).toHaveCount(0);
+  // A full page load would drop this, and a fresh content script would show the right pill too.
+  await page.evaluate(() => Object.assign(window, { noReload: true }));
 
   const card = (key: string) => page.getByRole('link', { name: new RegExp(`^${key}`) });
   const pill = panel().getByRole('button', { name: /DEMO-/ });
@@ -77,4 +79,5 @@ test('follows in-app navigation on the board', async () => {
   await card('DEMO-42').click();
   await expect(pill).toContainText('DEMO-42', { timeout: 10_000 });
   await expect(pill).not.toContainText('DEMO-7');
+  expect(await page.evaluate(() => 'noReload' in window)).toBe(true);
 });
