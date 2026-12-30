@@ -6,10 +6,10 @@ Accepted, 2026-12-30
 
 ## Context
 
-ADR 0006 says the host executes `open-url`. In the extension the background cannot reliably
-navigate a tab to a custom scheme such as `omnifocus:` without the `tabs` permission. The content
-script can, with `location.assign`. The spike proved this path for `omnifocus:///add`, and it
-works for `mailto:`.
+ADR 0006 says the host executes `open-url`. In the extension, the content script is already on
+the page where the user clicked and can hand off with `location.assign`, the path the spike proved
+for `omnifocus:///add`. Background navigation to custom schemes with `tabs.update` is untested
+here.
 
 ## Decision
 
@@ -22,7 +22,7 @@ contract kit keeps it off the network. `send` and `verify` run only in the backg
 
 ## Consequences
 
-The extension needs no `tabs` permission.
-Sends started from a popup or a command (M3) will need a tab message or `tabs.update`.
+Sends started from a popup or a command (M3) will need a tab message or `tabs.update`, the
+untested alternative listed in `docs/SPIKE-NOTES.md`.
 The content script's navigation watcher ignores non-http(s) targets, so the handoff does not tear
 down the panel.

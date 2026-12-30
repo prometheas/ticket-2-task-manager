@@ -25,7 +25,7 @@ Goals: TypeScript; Chrome, Firefox, Safari; provider-neutral interfaces; many ti
 - Jira Cloud source + OmniFocus sink, end to end. One account. Action button on ticket detail page, like predecessor.
 - OmniFocus channel: decided (decision 4), one app with URL scheme or Mail Drop chosen per account.
 - Storage of accounts and settings via `browser.storage`.
-- Deliverable: dogfoodable Chrome build, replaces jira-2-omnifocus for you. (done 2026-12-30)
+- Deliverable: dogfoodable Chrome build, replaces jira-2-omnifocus for you. (built 2026-12-30; dogfooding pending)
 
 ### M3. Accounts and settings
 - Options page: add/remove/edit accounts per tracker and per task app. Instance detection by host (which Jira am I on).

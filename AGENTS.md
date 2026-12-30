@@ -17,9 +17,10 @@ Design rules that outrank convenience:
 - Provider-neutral contracts. UI and engine code talk to `TicketSource` and
   `TaskSink` from `packages/core`; nothing outside `packages/providers` may
   name a specific tracker or task app.
-- The page half (content script) uses only `runtime.sendMessage` and
-  `storage`; everything else, including every sink call, goes through the
-  background's `defineHandler` over core's `Msg` union.
+- The page half (content script) uses only `runtime` messaging/URL helpers,
+  `storage` and `i18n`; `send` and `verify` run only in the background, through
+  the `defineHandler` handler over core's `Msg` union. Pure calls such as
+  `delivery(account)` may run anywhere.
 - Many accounts per tracker. A tracker account is keyed by (source id,
   instance host, identity external id). Never assume one Jira or one GitHub.
 - Cross-browser from the start. Use WXT's `browser` API, not `chrome.*`.
