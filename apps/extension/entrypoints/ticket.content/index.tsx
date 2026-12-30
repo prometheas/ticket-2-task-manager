@@ -3,7 +3,7 @@ import './panel.css';
 import ReactDOM from 'react-dom/client';
 import type { Ticket, TrackerAccount } from '@t2tm/core';
 import { browser, createShadowRootUi, defineContentScript, type ContentScriptContext } from '#imports';
-import { onMessage, type Msg, type PageState } from '@/utils/messaging';
+import { onMessage, sendToBackground, type Msg, type PageState } from '@/utils/messaging';
 import { registry } from '@/utils/registry';
 import { customInstances } from '@/utils/storage';
 import { ensureTrackerAccount } from '@/utils/engine';
@@ -24,7 +24,7 @@ export default defineContentScript({
     const api: PanelApi = {
       subscribe(l) { listeners.add(l); l(state); return () => listeners.delete(l); },
       refresh: () => refresh(true),
-      openSettings: () => browser.runtime.openOptionsPage(),
+      openSettings: () => { void sendToBackground({ type: 'settings:open' }); },
       tabId: undefined,
     };
     let panelControls: { quickSend: () => void; toggle: () => void } | null = null;

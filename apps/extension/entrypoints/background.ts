@@ -58,6 +58,11 @@ export default defineBackground(() => {
         if (!sink.verify) return { ok: true, message: 'Nothing to verify for this app.' };
         return sink.verify(account, { fetch });
       }
+      case 'settings:open': {
+        // Content scripts cannot call runtime.openOptionsPage; only extension pages can.
+        await browser.runtime.openOptionsPage();
+        return { ok: true };
+      }
       case 'instances:register': {
         return registerInstance(msg.sourceId, msg.host);
       }

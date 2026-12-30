@@ -14,6 +14,7 @@ export type Msg =
   | { type: 'page:openUrl'; url: string }
   | { type: 'page:quickSend' }
   | { type: 'page:togglePanel' }
+  | { type: 'settings:open' }
   | { type: 'task:send'; ticket: Ticket; task: TaskDraft; sinkAccountId: string; tabId?: number }
   | { type: 'sink:verify'; sinkAccountId: string }
   | { type: 'instances:register'; sourceId: string; host: string };
