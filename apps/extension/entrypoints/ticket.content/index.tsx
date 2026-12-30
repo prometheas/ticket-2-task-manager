@@ -9,7 +9,7 @@ import { shouldRefresh } from '@/utils/page-flow';
 import { registry } from '@/utils/registry';
 import { NO_TICKET, Panel, type PanelApi, type PanelState } from './Panel';
 
-/** A page that yielded only a URL may still be rendering; read it once more. */
+/** The page may still be rendering; read it once more. */
 const LATE_RENDER_MS = 2500;
 
 export default defineContentScript({
@@ -36,10 +36,11 @@ export default defineContentScript({
     let mounted: ReturnType<typeof mountPanel> | null = null;
     let latestRun = 0;
 
-    async function refresh(retry = true): Promise<void> {
+    /** `url` is passed in: during a navigation, `location` may still name the previous page. */
+    async function refresh(url: string, cause: 'load' | 'navigation' | 'reread'): Promise<void> {
       // A later run, started by navigation, makes this one's results stale.
       const run = ++latestRun;
-      const hit = registry.detect(location.href, {});
+      const hit = registry.detect(url, {});
       if (!hit) {
         publish(NO_TICKET);
         void mounted?.then((ui) => ui.remove());
@@ -47,12 +48,14 @@ export default defineContentScript({
         return;
       }
       const { source, detected } = hit;
-      const page = safeReadPage(source, detected, document);
       const pending: PanelState = { ...NO_TICKET, detected, sourceId: source.id };
       // Re-reading the same ticket leaves what is on screen until there is something newer.
       if (state.detected?.url !== detected.url) publish(pending);
       await (mounted ??= mountPanel(ctx, api));
+      // The navigation has not committed or rendered yet; read the page a task later.
+      if (cause === 'navigation') await new Promise<void>((done) => ctx.setTimeout(done, 0));
       if (run !== latestRun) return;
+      const page = safeReadPage(source, detected, document);
 
       const next: PanelState = {
         ...pending,
@@ -78,9 +81,10 @@ export default defineContentScript({
       if (run !== latestRun) return;
       publish(next);
 
-      if (retry && next.ticket?.fidelity === 'url') {
+      // After a navigation the first read can still show the previous ticket, so always re-read.
+      if (cause === 'navigation' || (cause === 'load' && next.ticket?.fidelity === 'url')) {
         ctx.setTimeout(() => {
-          if (run === latestRun) void refresh(false);
+          if (run === latestRun) void refresh(url, 'reread');
         }, LATE_RENDER_MS);
       }
     }
@@ -92,12 +96,15 @@ export default defineContentScript({
       return { detected, ticket, trackerAccountId, sourceId } satisfies PageState;
     });
 
-    ctx.addEventListener(window, 'wxt:locationchange', () => {
-      const next = registry.detect(location.href, {})?.detected ?? null;
+    // Fires before the new URL is committed, so only the event knows where we are going.
+    ctx.addEventListener(window, 'wxt:locationchange', ({ newUrl }) => {
+      // Handing a task to an app's URL scheme fires this too, and the page stays.
+      if (newUrl.protocol !== 'https:' && newUrl.protocol !== 'http:') return;
+      const next = registry.detect(newUrl.href, {})?.detected ?? null;
       // Leaving a ticket refreshes too, to take the panel down.
-      if (!next || shouldRefresh(state.detected, next)) void refresh();
+      if (!next || shouldRefresh(state.detected, next)) void refresh(newUrl.href, 'navigation');
     });
-    await refresh();
+    await refresh(location.href, 'load');
   },
 });
 
