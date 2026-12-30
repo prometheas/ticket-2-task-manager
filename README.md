@@ -66,19 +66,26 @@ Then open <http://localhost:4173/browse/DEMO-42>, or any Jira / GitHub issue, an
 
 Reminders has no "add" URL scheme, so the extension runs a Shortcut and hands it the task as JSON. Build it once in the Shortcuts app, named `Add Reminder from Ticket` (or any name you then enter in the account settings):
 
-1. **Get Dictionary from** `Shortcut Input`.
-2. **Add New Reminder**. Fill its fields from the dictionary (tap a field, pick the Dictionary variable, then the key):
+1. **Get Dictionary from** the input. Click the pale "Input" placeholder in that action and pick **Shortcut Input** explicitly. Left unbound, the first action receives nothing and the run fails with "No title was provided".
+2. **Add New Reminder**. For each text field, click into it, pick the Dictionary variable, click the chip, and set *Get Value for Key*:
    - Title: `title`
    - Notes: `notes`
+   - URL: `url`
    - Alert: Custom, date from `due` (Shortcuts skips a blank date)
    - Flag: `flagged`
-   - URL: `url`
-   - Tags: `tags`
    - Priority: leave empty
-   - List: pick one, or use `list` if your Shortcuts version accepts a name there
-3. In the Shortcut's details, allow it to receive **Text** input.
+   - List: pick one in the action
+3. **Tags** will not accept the key-extraction chip. Add a separate **Get Dictionary Value** action (Value for `tags` in Dictionary) above the Add action and drop its output, *Dictionary Value*, into the Tags field.
+4. Nothing in the ⓘ panel needs enabling for URL or CLI runs.
 
-Payload keys: `title`, `notes`, `due` (YYYY-MM-DD), `list`, `flagged`, `url`, `tags` (a list). The first run asks you to allow the extension to run the Shortcut.
+Test without the extension from Terminal:
+
+```sh
+echo '{"title":"hello from cli","notes":"n","tags":["demo"]}' > /tmp/t2t.json
+shortcuts run "Add Reminder from Ticket" --input-path /tmp/t2t.json
+```
+
+Payload keys: `title`, `notes`, `due` (YYYY-MM-DD), `list`, `flagged`, `url`, `tags` (a list). The first run from the extension asks you to allow it to open Shortcuts.
 
 ## Known gaps (on purpose)
 
