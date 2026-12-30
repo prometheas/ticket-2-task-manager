@@ -18,8 +18,8 @@ export interface ReminderPayload {
   flagged: boolean;
   /** Link back to the ticket; maps onto the reminder URL field. */
   url: string;
-  /** Comma-separated; Shortcuts cannot set tags today, kept for future use. */
-  tags: string;
+  /** Tag names; the Add New Reminder action has a Tags field that takes a list. */
+  tags: string[];
 }
 
 export function reminderPayload(task: Parameters<TaskSink['send']>[0], defaultList?: string): ReminderPayload {
@@ -31,7 +31,7 @@ export function reminderPayload(task: Parameters<TaskSink['send']>[0], defaultLi
     ...(list ? { list } : {}),
     flagged: Boolean(task.flagged),
     url: task.url ?? '',
-    tags: task.tags.join(','),
+    tags: task.tags,
   };
 }
 
@@ -43,7 +43,7 @@ export const appleReminders: TaskSink = {
     { key: 'shortcut', label: 'Shortcut name', kind: 'text', placeholder: DEFAULT_SHORTCUT, help: `Name of the Shortcut that receives the task as JSON and runs "Add New Reminder". Blank uses "${DEFAULT_SHORTCUT}". Recipe in the README.` },
     { key: 'list', label: 'Default list', kind: 'text', placeholder: 'Reminders, Work, …', help: 'Optional. Passed to the Shortcut as "list".' },
   ],
-  capabilities: { note: true, dueDate: true, tags: false, project: true, flag: true },
+  capabilities: { note: true, dueDate: true, tags: true, project: true, flag: true },
   deliveryHint: (account) => `Runs the "${account.settings.shortcut || DEFAULT_SHORTCUT}" Shortcut on this device`,
   async send(task, account) {
     const name = account.settings.shortcut || DEFAULT_SHORTCUT;
