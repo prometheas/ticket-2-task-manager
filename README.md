@@ -11,6 +11,7 @@ Cross-browser extension that sends tickets from your issue tracker to your perso
 | Jira Cloud (`*.atlassian.net`, plus any host you add) | OmniFocus via URL scheme or Mail Drop |
 | GitHub Issues and pull requests | Things 3 via URL scheme |
 | | Todoist via REST API token |
+| | Apple Reminders via a Shortcut (macOS and iOS) |
 
 - **In-page button** on any ticket page: one click sends with your defaults, the `▾` opens a review panel to edit title, note, tags, due date, project before sending.
 - **Toolbar popup** shows the same for the current tab, plus recent sends.
@@ -60,6 +61,21 @@ Then open <http://localhost:4173/browse/DEMO-42>, or any Jira / GitHub issue, an
 4. Any public GitHub issue, e.g. [this repo's issue 3](https://github.com/prometheas/ticket-2-task-manager/issues/3).
 5. A real Jira Cloud site you are signed into. It appears under *Ticket trackers* in options with your name.
 6. Options → *Templates*: change the title template, watch the preview.
+
+## Apple Reminders setup
+
+Reminders has no "add" URL scheme, so the extension runs a Shortcut and hands it the task as JSON. Build it once in the Shortcuts app, named `Add Reminder from Ticket` (or any name you then enter in the account settings):
+
+1. **Get Dictionary from** `Shortcut Input`.
+2. **Add New Reminder**. Fill its fields from the dictionary (tap a field, pick the Dictionary variable, then the key):
+   - Title: `title`
+   - Notes: `notes`
+   - Alert: Custom, date from `due` (Shortcuts skips a blank date)
+   - Flag: `flagged`
+   - List: pick one, or use `list` if your Shortcuts version accepts a name there
+3. In the Shortcut's details, allow it to receive **Text** input.
+
+Payload keys: `title`, `notes`, `due` (YYYY-MM-DD), `list`, `flagged`, `tags`. The first run asks you to allow the extension to run the Shortcut.
 
 ## Known gaps (on purpose)
 
