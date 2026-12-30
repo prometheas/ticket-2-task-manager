@@ -9,3 +9,4 @@ Each record gives its status, context, decision and consequences.
 - [0004: A tiny Mustache-shaped template language](0004-template-language.md)
 - [0005: Account identity and credential references](0005-account-identity-and-credential-refs.md)
 - [0006: The host opens delivery URLs](0006-host-executed-delivery.md)
+- [0007: Page half executes open-url](0007-page-executes-open-url.md)

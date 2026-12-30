@@ -134,7 +134,7 @@ Expected: typecheck clean, 3 test files pass (core 15 + the two smokes), `apps/e
 
 `omnifocus.test.ts`:
 - `delivery({ settings: { channel: 'url' } })` → `'url-scheme'`; `{ channel: 'maildrop' }` → `'mail'`; missing channel → `'url-scheme'`.
-- `send(draft, urlAccount, ctx)` → `{ kind: 'open-url', url }` where `url` starts with `omnifocus:///add?` and decodes to `name=<title>`, `note=<note>`, `project=<project>`, `context=<tags[0]>`, `due=<dueDate>`, `flag=true` when flagged, `autosave=true`; no `flag` param when not flagged; no `project` param when undefined.
+- `send(draft, urlAccount, ctx)` → `{ kind: 'open-url', url }` where `url` starts with `omnifocus:///add?` and decodes to `name=<title>`, `note=<note>`, `project=<project>`, `context=<tags joined by ','>`, `due=<dueDate>`, `flag=true` when flagged, `autosave=true`; no `flag` param when not flagged; no `project` param when undefined.
 - `send(draft, maildropAccount)` with `maildrop: 'me.abc@sync.omnigroup.com'` → `open-url` with `mailto:me.abc%40sync.omnigroup.com?subject=<title>&body=<note>`; when tags present the body ends with `\n\nTags: a, b`.
 - `send(draft, maildropAccount)` with empty `maildrop` → `{ kind: 'error', retryable: false, message }` with `message` containing the account label.
 - `qs({ a: 'x y', b: undefined, c: '', d: true, e: false })` → `'a=x%20y&d=true'`.
@@ -145,7 +145,7 @@ Expected: typecheck clean, 3 test files pass (core 15 + the two smokes), `apps/e
 
 - [ ] **Step 3: Implement**
 
-`settings`: `{ key: 'channel', label: 'Delivery', kind: 'select', required: true, options: [{ value: 'url', label: 'URL scheme (OmniFocus on this Mac)' }, { value: 'maildrop', label: 'Mail Drop (opens your mail app)' }] }`, `{ key: 'maildrop', label: 'Mail Drop address', kind: 'email', placeholder: 'you.abc123@sync.omnigroup.com', help: 'Only for Mail Drop delivery.' }`. `capabilities: { note: {}, url: 'in-note', dueDate: { time: false }, tags: { shape: 'single', separator: ',' }, project: { shape: 'free-text' }, flag: true, priority: false }`. `delivery` per channel. `send` never touches `ctx.fetch`.
+`settings`: `{ key: 'channel', label: 'Delivery', kind: 'select', required: true, options: [{ value: 'url', label: 'URL scheme (OmniFocus on this Mac)' }, { value: 'maildrop', label: 'Mail Drop (opens your mail app)' }] }`, `{ key: 'maildrop', label: 'Mail Drop address', kind: 'email', placeholder: 'you.abc123@sync.omnigroup.com', help: 'Only for Mail Drop delivery.' }`. `capabilities: { note: {}, url: 'in-note', dueDate: { time: false }, tags: { shape: 'list' }, project: { shape: 'free-text' }, flag: true, priority: false }`. `delivery` per channel. `send` never touches `ctx.fetch`.
 
 - [ ] **Step 4: Run, expect pass**. Register in `createRegistry()` (`addSink(omnifocus)`); export `omnifocus`.
 
