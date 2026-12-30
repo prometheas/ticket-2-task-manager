@@ -11,6 +11,7 @@ What the throwaway prototype taught, to feed the proper M1 contract design.
 
 ## Things the real design must settle
 
+- **Content scripts get a thin API.** Only `runtime.sendMessage`/`getURL`/`id`, `storage`, and `i18n` are available there; `runtime.openOptionsPage`, `tabs`, `permissions` are not (found when the panel's Add one button silently failed). The real design should give the page UI a single message-based facade to the background and never call extension APIs from the content script directly. Same constraint in Firefox and Safari.
 - **Where does `open-url` get executed?** Content script `location.assign` works everywhere but triggers Chrome's external-protocol prompt and, in headless, blocks input. Background `tabs.update` is an alternative. Safari may need a different path entirely.
 - **Jira Server/DC** needs REST v2 and different auth. Probably a second source sharing a base, which is the first real test of the contract.
 - **Permissions model.** The spike uses `optional_host_permissions: https://*/*` and `scripting.registerContentScripts` for user-added hosts. That is the right mechanism; it needs an uninstall path and Firefox verification.
