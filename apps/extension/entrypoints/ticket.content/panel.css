@@ -1,0 +1,12 @@
+.t2t-root { position: fixed; right: 20px; bottom: 20px; z-index: 2147483647; display: flex; flex-direction: column; align-items: flex-end; gap: 10px; font: 13px/1.45 var(--font); }
+.t2t-pill { display: inline-flex; align-items: stretch; border-radius: 999px; background: var(--accent); color: var(--accent-fg); box-shadow: var(--shadow); overflow: hidden; border: 0; }
+.t2t-pill > button { appearance: none; border: 0; background: transparent; color: inherit; font: inherit; font-weight: 650; padding: 10px 14px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; }
+.t2t-pill > button:hover { background: rgba(255,255,255,.14); }
+.t2t-pill > button + button { border-left: 1px solid rgba(255,255,255,.25); padding: 10px 12px; }
+.t2t-pill .t2t-key { opacity: .85; font-weight: 500; }
+.t2t-pill.sending { opacity: .7; pointer-events: none; }
+.t2t-panel { width: 400px; max-width: calc(100vw - 40px); max-height: calc(100vh - 100px); overflow: auto; background: var(--bg); color: var(--fg); border: 1px solid var(--border); border-radius: 14px; box-shadow: var(--shadow); padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+.t2t-panel-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.t2t-note { background: var(--card); border: 1px solid var(--border); color: var(--fg); border-radius: 12px; padding: 10px 12px; box-shadow: var(--shadow); max-width: 360px; display: flex; gap: 10px; align-items: center; }
+.t2t-note.err { border-color: var(--danger); }
+.t2t-mini { background: var(--bg); border: 1px solid var(--border); border-radius: 999px; padding: 6px 10px; box-shadow: var(--shadow); font-size: 12px; color: var(--muted); }

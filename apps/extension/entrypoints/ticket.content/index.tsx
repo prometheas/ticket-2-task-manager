@@ -1,0 +1,124 @@
+import '@/assets/ui.css';
+import './panel.css';
+import { safeReadPage, ticketFromDetected, type PageState } from '@t2tm/core';
+import ReactDOM from 'react-dom/client';
+import { createShadowRootUi, defineContentScript, type ContentScriptContext } from '#imports';
+import { MATCHES } from '@/utils/manifest';
+import { onMessage, sendToBackground } from '@/utils/messaging';
+import { shouldRefresh } from '@/utils/page-flow';
+import { registry } from '@/utils/registry';
+import { NO_TICKET, Panel, type PanelApi, type PanelState } from './Panel';
+
+/** A page that yielded only a URL may still be rendering; read it once more. */
+const LATE_RENDER_MS = 2500;
+
+export default defineContentScript({
+  matches: MATCHES,
+  cssInjectionMode: 'ui',
+  runAt: 'document_idle',
+
+  async main(ctx) {
+    let state = NO_TICKET;
+    const listeners = new Set<(s: PanelState) => void>();
+    const publish = (next: PanelState) => {
+      state = next;
+      listeners.forEach((listener) => listener(next));
+    };
+    const api: PanelApi = {
+      subscribe(listener) {
+        listeners.add(listener);
+        listener(state);
+        return () => listeners.delete(listener);
+      },
+      openSettings: () => void sendToBackground({ type: 'settings:open' }),
+    };
+
+    let mounted: ReturnType<typeof mountPanel> | null = null;
+    let latestRun = 0;
+
+    async function refresh(retry = true): Promise<void> {
+      // A later run, started by navigation, makes this one's results stale.
+      const run = ++latestRun;
+      const hit = registry.detect(location.href, {});
+      if (!hit) {
+        publish(NO_TICKET);
+        void mounted?.then((ui) => ui.remove());
+        mounted = null;
+        return;
+      }
+      const { source, detected } = hit;
+      const page = safeReadPage(source, detected, document);
+      const pending: PanelState = { ...NO_TICKET, detected, sourceId: source.id };
+      // Re-reading the same ticket leaves what is on screen until there is something newer.
+      if (state.detected?.url !== detected.url) publish(pending);
+      await (mounted ??= mountPanel(ctx, api));
+      if (run !== latestRun) return;
+
+      const next: PanelState = {
+        ...pending,
+        ticket: ticketFromDetected(source.id, detected, new Date()),
+      };
+      try {
+        next.ticket = await sendToBackground({
+          type: 'ticket:resolve',
+          sourceId: source.id,
+          detected,
+          page,
+        });
+        const { account, discovered } = await sendToBackground({
+          type: 'account:ensure',
+          sourceId: source.id,
+          instance: detected.instance,
+        });
+        next.trackerAccount = account;
+        next.discovered = discovered;
+      } catch (e) {
+        next.error = e instanceof Error ? e.message : String(e);
+      }
+      if (run !== latestRun) return;
+      publish(next);
+
+      if (retry && next.ticket?.fidelity === 'url') {
+        ctx.setTimeout(() => {
+          if (run === latestRun) void refresh(false);
+        }, LATE_RENDER_MS);
+      }
+    }
+
+    onMessage(async (msg) => {
+      if (msg.type !== 'page:state') return { ok: true };
+      const { detected, ticket, trackerAccount, sourceId } = state;
+      const trackerAccountId = trackerAccount?.id ?? null;
+      return { detected, ticket, trackerAccountId, sourceId } satisfies PageState;
+    });
+
+    ctx.addEventListener(window, 'wxt:locationchange', () => {
+      const next = registry.detect(location.href, {})?.detected ?? null;
+      // Leaving a ticket refreshes too, to take the panel down.
+      if (!next || shouldRefresh(state.detected, next)) void refresh();
+    });
+    await refresh();
+  },
+});
+
+async function mountPanel(ctx: ContentScriptContext, api: PanelApi) {
+  const ui = await createShadowRootUi(ctx, {
+    name: 't2t-panel',
+    position: 'inline',
+    anchor: 'body',
+    append: 'last',
+    // Typing in the panel must not set off the page's keyboard shortcuts.
+    isolateEvents: true,
+    onMount(container) {
+      const host = document.createElement('div');
+      host.className = 't2t';
+      container.append(host);
+      const root = ReactDOM.createRoot(host);
+      root.render(<Panel api={api} />);
+      return root;
+    },
+    onRemove: (root) => root?.unmount(),
+  });
+  ui.mount();
+  return ui;
+}
