@@ -41,6 +41,11 @@ export function adfToText(node: unknown): string {
       return `${kids.map((kid) => `> ${kid}`).join('')}\n`;
     case 'table':
       return `${kids.join('\n')}\n`;
+    // Task and decision items hold inline nodes directly, so each one ends its own line.
+    case 'taskItem':
+      return `${n.attrs?.state === 'DONE' ? '☑' : '☐'} ${kids.join('').trim()}\n`;
+    case 'decisionItem':
+      return `• ${kids.join('').trim()}\n`;
     case 'tableRow':
       return kids.join(' | ');
     case 'tableCell':

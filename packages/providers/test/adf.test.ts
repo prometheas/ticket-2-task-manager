@@ -28,6 +28,23 @@ describe('adfToText', () => {
     expect(result).not.toContain('undefined');
   });
 
+  it('puts each task and decision on its own line', () => {
+    const entry = (type: string, state: string, value: string) => ({ type, attrs: { state }, content: [text(value)] });
+    const result = adfToText({
+      type: 'doc',
+      content: [
+        { type: 'taskList', content: [entry('taskItem', 'TODO', 'Buy milk'), entry('taskItem', 'DONE', 'Walk dog')] },
+        paragraph(text('Then')),
+        {
+          type: 'decisionList',
+          content: [entry('decisionItem', 'DECIDED', 'Ship'), entry('decisionItem', 'DECIDED', 'Rest')],
+        },
+        paragraph(text('End')),
+      ],
+    });
+    expect(result).toBe('☐ Buy milk\n☑ Walk dog\nThen\n• Ship\n• Rest\nEnd');
+  });
+
   it('answers an empty string for anything that is not a node', () => {
     expect(adfToText(null)).toBe('');
     expect(adfToText('plain')).toBe('');
