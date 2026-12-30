@@ -76,6 +76,7 @@ export function applyTemplate(
     title: render(template.title, vars),
     note: render(template.note, vars),
     dueDate: template.carryDueDate ? ticket.dueDate : undefined,
+    url: ticket.url,
     tags: Array.from(new Set(tags)),
     project: extra.project,
     flagged: false,

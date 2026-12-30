@@ -16,6 +16,8 @@ export interface ReminderPayload {
   /** Reminders list name, or absent for the Shortcut's own choice. */
   list?: string;
   flagged: boolean;
+  /** Link back to the ticket; maps onto the reminder URL field. */
+  url: string;
   /** Comma-separated; Shortcuts cannot set tags today, kept for future use. */
   tags: string;
 }
@@ -28,6 +30,7 @@ export function reminderPayload(task: Parameters<TaskSink['send']>[0], defaultLi
     ...(task.dueDate ? { due: task.dueDate } : {}),
     ...(list ? { list } : {}),
     flagged: Boolean(task.flagged),
+    url: task.url ?? '',
     tags: task.tags.join(','),
   };
 }

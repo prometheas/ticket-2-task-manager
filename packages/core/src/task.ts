@@ -8,6 +8,8 @@ export interface TaskDraft {
   /** Project / list / area name in the task app, free text. */
   project?: string;
   flagged?: boolean;
+  /** Canonical link back to the ticket. */
+  url?: string;
 }
 
 export type SendResult =

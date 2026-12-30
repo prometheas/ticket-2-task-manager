@@ -72,10 +72,11 @@ Reminders has no "add" URL scheme, so the extension runs a Shortcut and hands it
    - Notes: `notes`
    - Alert: Custom, date from `due` (Shortcuts skips a blank date)
    - Flag: `flagged`
+   - URL: `url`
    - List: pick one, or use `list` if your Shortcuts version accepts a name there
 3. In the Shortcut's details, allow it to receive **Text** input.
 
-Payload keys: `title`, `notes`, `due` (YYYY-MM-DD), `list`, `flagged`, `tags`. The first run asks you to allow the extension to run the Shortcut.
+Payload keys: `title`, `notes`, `due` (YYYY-MM-DD), `list`, `flagged`, `url`, `tags`. The first run asks you to allow the extension to run the Shortcut.
 
 ## Known gaps (on purpose)
 
