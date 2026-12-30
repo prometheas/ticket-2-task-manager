@@ -1,7 +1,7 @@
-import type { Msg } from '@t2tm/core';
+import type { Detected, Msg, TaskDraft, Ticket } from '@t2tm/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeBrowser } from 'wxt/testing/fake-browser';
-import { onMessage, sendToBackground } from '../utils/messaging';
+import { BackgroundError, onMessage, sendToBackground } from '../utils/messaging';
 
 // fake-browser's sendMessage passes no sendResponse and resolves with the listener's return
 // value, so deliver the way a real browser does: the reply arrives through sendResponse.
@@ -52,5 +52,39 @@ describe('messaging', () => {
 
     await expect(sendToBackground(settingsOpen)).resolves.toEqual({ ok: true });
     expect(handler).toHaveBeenCalledWith(settingsOpen, {});
+  });
+
+  const errorReply = { kind: 'error', message: 'boom', retryable: false };
+  const replyWith = (reply: unknown) =>
+    vi.spyOn(fakeBrowser.runtime, 'sendMessage').mockImplementation(async () => reply);
+
+  it('throws a BackgroundError for an error reply to ticket:resolve', async () => {
+    replyWith(errorReply);
+    const sent = sendToBackground({
+      type: 'ticket:resolve',
+      sourceId: 'src',
+      detected: {} as Detected,
+      page: {},
+    });
+
+    await expect(sent).rejects.toBeInstanceOf(BackgroundError);
+    await expect(sent).rejects.toMatchObject({
+      name: 'BackgroundError',
+      message: 'boom',
+      retryable: false,
+    });
+  });
+
+  it('returns an error reply to task:send unchanged', async () => {
+    replyWith(errorReply);
+
+    await expect(
+      sendToBackground({
+        type: 'task:send',
+        ticket: {} as Ticket,
+        draft: {} as TaskDraft,
+        sinkAccountId: 'snk',
+      }),
+    ).resolves.toEqual(errorReply);
   });
 });
