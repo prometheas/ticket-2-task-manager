@@ -1,0 +1,31 @@
+{
+  "name": "@t2tm/extension",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wxt",
+    "build": "wxt build",
+    "zip": "wxt zip",
+    "typecheck": "wxt prepare && tsc --noEmit",
+    "test": "vitest run",
+    "postinstall": "wxt prepare",
+    "e2e": "wxt build && playwright test"
+  },
+  "dependencies": {
+    "@t2tm/core": "workspace:*",
+    "@t2tm/providers": "workspace:*",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@wxt-dev/module-react": "^1.1.0",
+    "typescript": "^5.7.0",
+    "vitest": "^5.1.0",
+    "jsdom": "^31.0.0",
+    "wxt": "^0.20.27"
+  }
+}

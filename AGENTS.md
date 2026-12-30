@@ -17,6 +17,10 @@ Design rules that outrank convenience:
 - Provider-neutral contracts. UI and engine code talk to `TicketSource` and
   `TaskSink` from `packages/core`; nothing outside `packages/providers` may
   name a specific tracker or task app.
+- The page half (content script) uses only `runtime` messaging/URL helpers,
+  `storage` and `i18n`; `send` and `verify` run only in the background, through
+  the `defineHandler` handler over core's `Msg` union. Pure calls such as
+  `delivery(account)` may run anywhere.
 - Many accounts per tracker. A tracker account is keyed by (source id,
   instance host, identity external id). Never assume one Jira or one GitHub.
 - Cross-browser from the start. Use WXT's `browser` API, not `chrome.*`.
@@ -54,12 +58,21 @@ flake.nix, .envrc         system toolchain (see above)
 pnpm-workspace.yaml       workspaces: packages/*, apps/*
 packages/core             domain, contracts, template engine, registry, engine;
                           testing/ is the contract kit, exported as @t2tm/core/testing
+packages/providers        sources: jira; sinks: omnifocus
+apps/extension            the WXT browser extension
+  entrypoints/            background.ts, ticket.content/ (pill, panel), options/
+  utils/                  handlers, messaging, storage, manifest matches
+  components/             React components shared by the panel and options page
+  hooks/                  React hooks shared by the panel and options page
+  assets/                 shared stylesheet
+  test/                   Vitest unit tests
+  e2e/                    Playwright smoke test
+  playwright.config.ts    smoke test setup; starts the demo server
+scripts/demo-server.mjs   fake Jira on http://localhost:4173
+demo/                     the pages the demo server serves
 docs/adr                  architecture decision records
 docs/superpowers          specs and plans
 ```
-
-`packages/providers`, `apps/extension`, `scripts/demo-server.mjs` and `demo/`
-arrive with M2 from the `spike/3-ux-prototype` branch.
 
 Build output (`apps/extension/.output`, `.wxt`) is generated and ignored.
 Never commit it.
@@ -70,20 +83,18 @@ Never commit it.
 pnpm install              once per worktree
 pnpm typecheck            all workspaces; must pass before commit
 pnpm test                 all workspaces; Vitest
-```
-
-These return with M2:
-
-```
+pnpm dev                  WXT dev mode for the extension (Chrome)
 pnpm build                Chrome MV3 -> apps/extension/.output/chrome-mv3
-pnpm build:firefox        Firefox MV2
-pnpm build:safari         Safari (then package with Xcode)
-pnpm zip                  store-ready zips
-pnpm dev                  WXT dev mode with a live Chrome
+pnpm zip                  zip of the Chrome build
 pnpm demo                 fake Jira for testing; stays up until killed
+pnpm e2e                  builds, then runs the Playwright smoke test
 ```
 
-Load an unpacked build from the `.output/<target>` directory. Headless smoke
+`pnpm e2e` needs port 4173 free because it starts its own demo server, so stop
+`pnpm demo` before running it. `pnpm build:firefox` and `pnpm build:safari` are
+not present yet (M4; Safari will also need packaging with Xcode).
+
+Load an unpacked build from `apps/extension/.output/chrome-mv3`. Headless smoke
 tests must use Playwright's own Chromium; branded Chrome refuses
 `--load-extension`.
 

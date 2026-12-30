@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>DEMO board - Demo Jira</title>
+<style>
+  body{margin:0;font:14px/1.5 -apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;color:#172b4d;background:#f4f5f7}
+  header{display:flex;gap:16px;align-items:center;padding:10px 20px;border-bottom:1px solid #dfe1e6;background:#fff}
+  header .logo{font-weight:700;color:#0052cc}
+  .wrap{display:flex;gap:24px;padding:24px 20px}
+  .col{flex:1;max-width:360px}
+  .card{display:block;background:#fff;border-radius:4px;padding:10px 12px;margin-bottom:8px;box-shadow:0 1px 1px rgba(9,30,66,.25);color:inherit;text-decoration:none}
+  .card .key{display:block;color:#5e6c84;font-size:12px}
+  .card .st{display:block;margin-top:6px;font-size:11px;color:#0052cc;font-weight:700}
+  .detail{width:380px;background:#fff;border-radius:4px;padding:16px;box-shadow:0 1px 1px rgba(9,30,66,.25);align-self:flex-start}
+  .muted{color:#5e6c84;font-size:13px}
+</style></head>
+<body>
+<header><span class="logo">✦ Demo Jira</span><span>DEMO board</span></header>
+<div class="wrap">
+  <div class="col"><h3>Backlog</h3>{{CARDS}}</div>
+  {{DETAIL}}
+</div>
+<script>
+  // Emulate Jira SPA behaviour: clicking a card updates the URL and the side panel without a page load.
+  const ISSUES = {{ISSUES_JSON}};
+  function renderDetail() {
+    const sel = new URLSearchParams(location.search).get('selectedIssue');
+    let el = document.querySelector('.detail');
+    if (!sel || !ISSUES[sel]) { el?.remove(); return; }
+    if (!el) { el = document.createElement('aside'); el.className = 'detail'; document.querySelector('.wrap').append(el); }
+    el.innerHTML = `<h2>${sel}</h2><p>${ISSUES[sel].summary}</p><p class="muted">This mimics Jira's board side panel: the URL carries ?selectedIssue=, which the extension picks up without a page load.</p>`;
+  }
+  document.querySelectorAll('a.card').forEach(a => a.addEventListener('click', e => { e.preventDefault(); history.pushState({}, '', a.getAttribute('href')); renderDetail(); }));
+  window.addEventListener('popstate', renderDetail);
+  renderDetail();
+</script>
+</body></html>

@@ -46,3 +46,7 @@ node_modules/
 # direnv / nix
 .direnv/
 result
+
+# Playwright
+test-results/
+playwright-report/
