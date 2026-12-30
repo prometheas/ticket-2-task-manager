@@ -158,6 +158,39 @@ describe('account:ensure', () => {
     expect(await trackerAccounts.getValue()).toHaveLength(2);
   });
 
+  it('keeps the identified account when the user can no longer be identified', async () => {
+    await trackerAccounts.setValue([{ ...trackerAccount, identity }]);
+    const forbidden: typeof fetch = async () => new Response('{}', { status: 403 });
+
+    const reply = await setup({ fetch: forbidden }).handle(msg);
+
+    const updated = { ...trackerAccount, identity, lastSeenAt: NOW.toISOString() };
+    expect(reply).toEqual({ account: updated, discovered: false });
+    expect(await trackerAccounts.getValue()).toEqual([updated]);
+  });
+
+  it('reuses the most recently seen account for an unidentified user', async () => {
+    const account = (id: string, discoveredAt: string, lastSeenAt?: string): TrackerAccount => ({
+      ...trackerAccount,
+      id,
+      identity: { name: id, externalId: id },
+      discoveredAt,
+      lastSeenAt,
+    });
+    await trackerAccounts.setValue([
+      account('never', '2026-05-01T00:00:00.000Z'),
+      account('older', '2026-01-01T00:00:00.000Z', '2026-02-01T00:00:00.000Z'),
+      account('recent', '2026-01-01T00:00:00.000Z', '2026-03-01T00:00:00.000Z'),
+      account('newest', '2026-02-01T00:00:00.000Z', '2026-03-01T00:00:00.000Z'),
+    ]);
+
+    await expect(setup({ fetch: offline }).handle(msg)).resolves.toMatchObject({
+      account: { id: 'newest' },
+      discovered: false,
+    });
+    expect(await trackerAccounts.getValue()).toHaveLength(4);
+  });
+
   it('creates and reuses an account when the user cannot be identified', async () => {
     const { handle } = setup({ fetch: offline });
 

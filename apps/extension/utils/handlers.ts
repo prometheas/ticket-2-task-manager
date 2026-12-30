@@ -19,6 +19,14 @@ export interface HandlerDeps {
   now(): Date;
 }
 
+/** Newest `lastSeenAt` first, then newest `discoveredAt`. */
+function byLastSeen(a: TrackerAccount, b: TrackerAccount): number {
+  return (
+    (b.lastSeenAt ?? '').localeCompare(a.lastSeenAt ?? '') ||
+    b.discoveredAt.localeCompare(a.discoveredAt)
+  );
+}
+
 export function createHandlers(deps: HandlerDeps): Handlers {
   const { registry } = deps;
   // No credential store until a later milestone.
@@ -30,22 +38,22 @@ export function createHandlers(deps: HandlerDeps): Handlers {
     return (await connector.identify?.(instance, context)) ?? undefined;
   }
 
-  /** The signed-in user's account, else one on the instance not yet tied to a user. */
+  /**
+   * With a user id: that user's account, else one on the instance not yet tied to a user.
+   * Without: the most recently seen account on the instance.
+   */
   function findAccount(
     accounts: readonly TrackerAccount[],
     sourceId: string,
     instance: string,
     identity: Identity | undefined,
   ): TrackerAccount | undefined {
+    const onInstance = accounts.filter((a) => a.sourceId === sourceId && a.instance === instance);
+    if (!identity?.externalId) return onInstance.sort(byLastSeen)[0];
     const key = trackerAccountKey({ sourceId, instance, identity });
-    const exact = identity?.externalId
-      ? accounts.find((a) => trackerAccountKey(a) === key)
-      : undefined;
     return (
-      exact ??
-      accounts.find(
-        (a) => a.sourceId === sourceId && a.instance === instance && !a.identity?.externalId,
-      )
+      onInstance.find((a) => trackerAccountKey(a) === key) ??
+      onInstance.find((a) => !a.identity?.externalId)
     );
   }
 
@@ -72,7 +80,11 @@ export function createHandlers(deps: HandlerDeps): Handlers {
       const seenAt = deps.now().toISOString();
       const found = findAccount(accounts, sourceId, instance, identity);
       const account: TrackerAccount = found
-        ? { ...found, identity: found.identity ?? identity, lastSeenAt: seenAt }
+        ? {
+            ...found,
+            identity: found.identity?.externalId ? found.identity : (identity ?? found.identity),
+            lastSeenAt: seenAt,
+          }
         : {
             id: newId('trk'),
             sourceId,
