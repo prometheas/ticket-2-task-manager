@@ -7,7 +7,7 @@ interface Props {
   caps: SinkCapabilities | undefined;
 }
 
-function parseTags(text: string): string[] {
+export function parseTags(text: string): string[] {
   return text
     .split(',')
     .map((tag) => tag.trim())
