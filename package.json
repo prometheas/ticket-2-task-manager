@@ -8,6 +8,8 @@
     "typecheck": "pnpm -r typecheck",
     "dev": "pnpm --filter @t2tm/extension dev",
     "build": "pnpm --filter @t2tm/extension build",
-    "zip": "pnpm --filter @t2tm/extension zip"
+    "zip": "pnpm --filter @t2tm/extension zip",
+    "demo": "node scripts/demo-server.mjs",
+    "e2e": "pnpm --filter @t2tm/extension e2e"
   }
 }
