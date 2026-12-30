@@ -1,4 +1,5 @@
 import {
+  buildDraft,
   DEFAULT_TEMPLATE,
   type Detected,
   type SinkAccount,
@@ -6,7 +7,15 @@ import {
   type TrackerAccount,
 } from '@t2tm/core';
 import { describe, expect, it } from 'vitest';
-import { deliveryNotice, pickDefaultSink, shouldRefresh, templateFor } from '../utils/page-flow';
+import { SAMPLE_TICKET } from '../utils/account-form';
+import {
+  deliveryNotice,
+  pickDefaultSink,
+  safeBuildDraft,
+  shouldRefresh,
+  templateFor,
+  templateParses,
+} from '../utils/page-flow';
 
 function sink(id: string, defaults: SinkAccount['defaults'] = {}): SinkAccount {
   return {
@@ -128,4 +137,44 @@ describe('deliveryNotice', () => {
       'Opened your mail app for Work. Send the message to finish.',
     );
   });
+});
+
+describe('safeBuildDraft', () => {
+  const now = new Date('2026-12-30T00:00:00.000Z');
+
+  it('builds from the stored template without a notice when it parses', () => {
+    const stored = { ...template('mine'), title: 'Do {{key}}' };
+    const built = safeBuildDraft(SAMPLE_TICKET, null, null, stored, now);
+    expect(built.draft.title).toBe('Do ABC-123');
+    expect(built.fallbackNotice).toBeUndefined();
+  });
+
+  it.each([
+    ['an unclosed section in the note', { note: '{{#status}}' }],
+    ['a stray closer in the title', { title: '{{/status}}' }],
+    ['an unclosed section in a tag', { tags: ['{{^project}}'] }],
+  ])('falls back to the default template and says so for %s', (_, broken) => {
+    const stored = { ...template('mine'), name: 'Mine', ...broken };
+    const built = safeBuildDraft(SAMPLE_TICKET, null, null, stored, now);
+    expect(built.draft).toEqual(buildDraft(SAMPLE_TICKET, null, null, DEFAULT_TEMPLATE, now));
+    expect(built.fallbackNotice).toContain('"Mine"');
+  });
+
+  it('rethrows what is not a template error', () => {
+    const stored = { ...template('mine'), tags: null as unknown as string[] };
+    expect(() => safeBuildDraft(SAMPLE_TICKET, null, null, stored, now)).toThrow(TypeError);
+  });
+});
+
+describe('templateParses', () => {
+  it('accepts the default template', () => {
+    expect(templateParses(DEFAULT_TEMPLATE)).toBe(true);
+  });
+
+  it.each([{ title: '{{#a}}' }, { note: '{{/a}}' }, { tags: ['ok', '{{#a}}'] }])(
+    'rejects a broken section tag (%o)',
+    (broken) => {
+      expect(templateParses({ ...DEFAULT_TEMPLATE, ...broken })).toBe(false);
+    },
+  );
 });

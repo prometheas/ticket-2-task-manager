@@ -10,14 +10,25 @@ import { parseTags } from '@/components/DraftEditor';
 import { useStorage } from '@/hooks/useStorage';
 import { SAMPLE_TICKET } from '@/utils/account-form';
 import { newId } from '@/utils/ids';
+import { templateParses } from '@/utils/page-flow';
 import { templates } from '@/utils/storage';
 
 export function Templates() {
   const [list, setList] = useStorage(templates);
   const [selectedId, setSelectedId] = useState(DEFAULT_TEMPLATE.id);
+  // What was last typed. It can be ahead of storage while a section tag is half typed.
+  const [edited, setEdited] = useState<TaskTemplate>();
   // The inputs take their first value only, so wait for storage.
   if (!list) return null;
   const selected = list.find((t) => t.id === selectedId) ?? list[0] ?? DEFAULT_TEMPLATE;
+
+  const shown = edited?.id === selected.id ? edited : selected;
+
+  function change(next: TaskTemplate) {
+    setEdited(next);
+    // A stored template must parse: open tabs build drafts from it at once.
+    if (templateParses(next)) void setList((list ?? []).map((t) => (t.id === next.id ? next : t)));
+  }
 
   async function duplicate() {
     const copy = { ...selected, id: newId('tpl'), name: `${selected.name} copy` };
@@ -61,14 +72,10 @@ export function Templates() {
         )}
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
-        <Editor
-          key={selected.id}
-          template={selected}
-          onChange={(next) => setList(list.map((t) => (t.id === next.id ? next : t)))}
-        />
+        <Editor key={selected.id} template={shown} onChange={change} />
         <div className="stack-sm">
           <h3>Preview with a sample ticket</h3>
-          <Preview template={selected} />
+          <Preview template={shown} />
           <h3>Placeholders</h3>
           <table className="table small">
             <tbody>
@@ -159,7 +166,11 @@ function Preview({ template }: { template: TaskTemplate }) {
     draft = buildDraft(SAMPLE_TICKET, null, null, template);
   } catch (e) {
     // A half-typed section does not parse.
-    return <div className="card small">{e instanceof Error ? e.message : String(e)}</div>;
+    return (
+      <div className="card small">
+        {e instanceof Error ? e.message : String(e)}. Changes are not saved until this is fixed.
+      </div>
+    );
   }
   return (
     <div className="card stack-sm">

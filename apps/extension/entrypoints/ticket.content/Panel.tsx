@@ -1,5 +1,4 @@
 import {
-  buildDraft,
   type PageState,
   type SendResult,
   type TaskDraft,
@@ -11,7 +10,7 @@ import { SinkPicker } from '@/components/SinkPicker';
 import { TicketCard } from '@/components/TicketCard';
 import { useStorage } from '@/hooks/useStorage';
 import { sendToBackground } from '@/utils/messaging';
-import { deliveryNotice, pickDefaultSink, templateFor } from '@/utils/page-flow';
+import { deliveryNotice, pickDefaultSink, safeBuildDraft, templateFor } from '@/utils/page-flow';
 import { registry } from '@/utils/registry';
 import { prefs, sinkAccounts, templates } from '@/utils/storage';
 
@@ -53,6 +52,7 @@ export function Panel({ api }: { api: PanelApi }) {
   const [edit, setEdit] = useState<{ key: string; draft: TaskDraft }>();
   const [sending, setSending] = useState(false);
   const [note, setNote] = useState<Note | null>(null);
+  const [dismissedFallback, setDismissedFallback] = useState<string>();
 
   useEffect(() => api.subscribe(setState), [api]);
 
@@ -62,9 +62,16 @@ export function Panel({ api }: { api: PanelApi }) {
   const sink =
     sinks?.find((s) => s.id === chosenSinkId) ??
     pickDefaultSink(sinks ?? [], trackerAccount, storedPrefs ?? {});
-  const base =
-    ticket &&
-    buildDraft(ticket, trackerAccount, sink, templateFor(storedTemplates ?? [], trackerAccount, sink));
+  const built = ticket
+    ? safeBuildDraft(
+        ticket,
+        trackerAccount,
+        sink,
+        templateFor(storedTemplates ?? [], trackerAccount, sink),
+      )
+    : null;
+  const base = built?.draft ?? null;
+  const fallbackNotice = built?.fallbackNotice;
   // Edits last until the ticket, account, task app or template changes what would be built.
   const draftKey = JSON.stringify([sink?.id, base]);
   if (edit && edit.key !== draftKey) setEdit(undefined);
@@ -146,6 +153,22 @@ export function Panel({ api }: { api: PanelApi }) {
           </button>
         </div>
       )}
+      {/* Apart from `note`, so it neither times out nor replaces a send result or error. */}
+      {fallbackNotice && fallbackNotice !== dismissedFallback && (
+        <div className="t2t-note err" role="status">
+          <span className="grow">{fallbackNotice}</span>
+          <button className="btn btn-sm" onClick={api.openSettings}>
+            Settings
+          </button>
+          <button
+            className="btn btn-ghost btn-sm"
+            title="Dismiss"
+            onClick={() => setDismissedFallback(fallbackNotice)}
+          >
+            ✕
+          </button>
+        </div>
+      )}
       {open && ticket && draft && (
         <div className="t2t-panel">
           <div className="t2t-panel-head">
@@ -182,11 +205,11 @@ export function Panel({ api }: { api: PanelApi }) {
       ) : (
         !open && (
           <div className={`t2t-pill ${sending ? 'sending' : ''}`}>
-            <button onClick={quick ? send : () => setOpen(true)}>
+            <button disabled={sending} onClick={quick ? send : () => setOpen(true)}>
               <span>{quick ? `Send to ${sink.label}` : 'Send to task app'}</span>
               <span className="t2t-key">{ticket.key}</span>
             </button>
-            <button title="Review before sending" onClick={() => setOpen(true)}>
+            <button title="Review before sending" disabled={sending} onClick={() => setOpen(true)}>
               ▾
             </button>
           </div>
