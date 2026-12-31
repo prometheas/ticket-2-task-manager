@@ -21,6 +21,6 @@ Provider code reads a token only through `ctx.credential(fieldKey)`.
 
 Two logins on one Jira host are two accounts, and a host with no identity yet is one.
 Storage built on core has to enforce the key; core has no storage of its own.
-The persistent credential store is deferred to M3.
+The persistent credential store landed in M3; see ADR 0008.
 `sinkContract` fails a sink whose fixture accounts keep a secret in `settings`.
 The kit does not check tracker account settings; only `sinkContract` has account fixtures.

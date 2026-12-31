@@ -10,3 +10,4 @@ Each record gives its status, context, decision and consequences.
 - [0005: Account identity and credential references](0005-account-identity-and-credential-refs.md)
 - [0006: The host opens delivery URLs](0006-host-executed-delivery.md)
 - [0007: Page half executes open-url](0007-page-executes-open-url.md)
+- [0008: Credential storage](0008-credential-storage.md)

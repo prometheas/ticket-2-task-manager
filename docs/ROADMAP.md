@@ -28,10 +28,11 @@ Goals: TypeScript; Chrome, Firefox, Safari; provider-neutral interfaces; many ti
 - Deliverable: dogfoodable Chrome build, replaces jira-2-omnifocus for you. (built 2026-12-30; dogfooding pending)
 
 ### M3. Accounts and settings
+- Jira Cloud only (2026-12-30). Self-hosted Jira and custom hosts moved to M6.
 - Options page: add/remove/edit accounts per tracker and per task app. Instance detection by host (which Jira am I on).
-- Auth strategies: session cookie passthrough, API token, OAuth where unavoidable. Credential storage policy.
+- Auth: session cookie passthrough, or an optional Jira API token. OAuth dropped. Credential storage policy: ADR 0008.
 - Per-account defaults (target project, tags, template).
-- Deliverable: multi-account Jira working; settings UX usable without reading docs.
+- Deliverable: multi-account Jira working; settings UX usable without reading docs. (built 2026-12-30; dogfooding pending)
 
 ### M4. Cross-browser
 - Firefox build (manifest differences, `browser.*` polyfill or WXT shims), AMO signing for self-distribution.
@@ -49,6 +50,7 @@ Goals: TypeScript; Chrome, Firefox, Safari; provider-neutral interfaces; many ti
 - Dedupe (already sent this ticket?), send history, retry/offline queue, clear error states.
 - Keyboard shortcut, context menu entry, accessibility pass.
 - Permission minimization: optional host permissions requested per account.
+- Custom Jira hosts (Data Center) with optional host permissions and dynamic content-script registration.
 - Deliverable: feature-complete alpha candidate.
 
 ### M7. Quality and trust
@@ -82,4 +84,4 @@ Still open:
 6. Jira auth model for Server/DC (session vs API token vs OAuth). Cloud works on session cookies.
 7. Safari: pay for the Apple Developer program now or defer to M4.
 8. Telemetry stance (default none).
-9. Credential storage beyond `storage.local` (M3).
+9. Credential encryption at rest. M3 ships plain `storage.local` (ADR 0008); revisit if a browser keystore API appears.
