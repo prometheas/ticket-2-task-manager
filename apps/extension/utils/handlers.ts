@@ -49,7 +49,12 @@ export function createHandlers(deps: HandlerDeps): Handlers {
   async function identify(sourceId: string, instance: string): Promise<Identity | undefined> {
     const { capabilities, connector } = registry.source(sourceId);
     if (!capabilities.identity) return undefined;
-    return (await connector.identify?.(instance, ctxFor())) ?? undefined;
+    // Session first: a stored token would hide that someone else is signed in to the browser.
+    const signedIn = await connector.identify?.(instance, ctxFor());
+    if (signedIn) return signedIn;
+    const [account] = accountsOn(await trackerAccounts.getValue(), sourceId, instance);
+    if (!account) return undefined;
+    return (await connector.identify?.(instance, ctxFor(account))) ?? undefined;
   }
 
   /** Accounts on a lowercase host, most recently seen first. */
