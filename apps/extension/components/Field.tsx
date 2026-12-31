@@ -1,16 +1,19 @@
 import type { FieldSpec } from '@t2tm/core';
 import { useId } from 'react';
+import { SecretField, type SecretControl } from './SecretField';
 
 interface Props {
   spec: FieldSpec;
   value: string;
   onChange(value: string): void;
+  /** Only for saved accounts: without it a secret field renders nothing. */
+  secret?: SecretControl;
 }
 
-/** One provider-declared setting. Secrets are not rendered: nothing can store them yet. */
-export function Field({ spec, value, onChange }: Props) {
+/** One provider-declared setting. A secret never takes or shows `value`. */
+export function Field({ spec, value, onChange, secret }: Props) {
   const id = useId();
-  if (spec.kind === 'secret') return null;
+  if (spec.kind === 'secret') return secret ? <SecretField spec={spec} {...secret} /> : null;
   return (
     <div className="field">
       <label htmlFor={id}>

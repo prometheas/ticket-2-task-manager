@@ -1,6 +1,14 @@
 import type { FieldSpec, TaskSink } from '@t2tm/core';
 import { describe, expect, it } from 'vitest';
-import { initialSettings, missingRequired, newSinkAccount } from '../utils/account-form';
+import {
+  initialSettings,
+  instanceAllowed,
+  missingRequired,
+  newSinkAccount,
+  normalizeInstance,
+  relativeTime,
+} from '../utils/account-form';
+import { registry } from '../utils/registry';
 
 const FIELDS: FieldSpec[] = [
   {
@@ -73,5 +81,42 @@ describe('newSinkAccount', () => {
 
   it('falls back to the sink name for the label', () => {
     expect(newSinkAccount(SINK, '', {}, NOW).label).toBe('Fake App');
+  });
+});
+
+describe('normalizeInstance', () => {
+  it.each([
+    ['acme.atlassian.net', 'acme.atlassian.net'],
+    ['https://ACME.atlassian.net/browse/X-1', 'acme.atlassian.net'],
+    ['127.0.0.1:4173', '127.0.0.1:4173'],
+    ['   ', null],
+    ['not a host', null],
+  ])('normalizeInstance(%s)', (input, expected) =>
+    expect(normalizeInstance(input)).toBe(expected),
+  );
+});
+
+describe('instanceAllowed', () => {
+  const rules = registry.hostRules();
+
+  it('instanceAllowed accepts Atlassian Cloud and the demo hosts', () => {
+    for (const instance of ['acme.atlassian.net', 'localhost:4173', '127.0.0.1:4173']) {
+      expect(instanceAllowed(instance, rules)).toBe(true);
+    }
+  });
+
+  it('instanceAllowed refuses other hosts', () =>
+    expect(instanceAllowed('jira.company.com', rules)).toBe(false));
+});
+
+describe('relativeTime', () => {
+  it.each([
+    [30, 'just now'],
+    [5 * 60, '5 min ago'],
+    [3 * 3600, '3 h ago'],
+    [2 * 86400, '2 d ago'],
+  ])('relativeTime after %ds', (seconds, expected) => {
+    const then = new Date(NOW.getTime() - seconds * 1000).toISOString();
+    expect(relativeTime(then, NOW)).toBe(expected);
   });
 });
