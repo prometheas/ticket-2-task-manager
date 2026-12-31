@@ -1,19 +1,11 @@
-import { chromium, expect, test, type BrowserContext, type Page } from '@playwright/test';
-import { fileURLToPath } from 'node:url';
-
-const EXTENSION = fileURLToPath(new URL('../.output/chrome-mv3', import.meta.url));
+import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { launch } from './fixtures';
 
 let context: BrowserContext;
 let page: Page;
 
 test.beforeAll(async ({}, testInfo) => {
-  context = await chromium.launchPersistentContext('', {
-    // The full Chromium build: the default headless shell cannot load extensions.
-    channel: 'chromium',
-    headless: true,
-    baseURL: testInfo.project.use.baseURL,
-    args: [`--disable-extensions-except=${EXTENSION}`, `--load-extension=${EXTENSION}`],
-  });
+  ({ context } = await launch(testInfo.project.use.baseURL));
 });
 
 test.afterAll(async () => {

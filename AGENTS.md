@@ -66,7 +66,7 @@ apps/extension            the WXT browser extension
   hooks/                  React hooks shared by the panel and options page
   assets/                 shared stylesheet
   test/                   Vitest unit tests
-  e2e/                    Playwright smoke test
+  e2e/                    Playwright smoke and accounts tests (fixtures.ts loads the build)
   playwright.config.ts    smoke test setup; starts the demo server
 scripts/demo-server.mjs   fake Jira on http://localhost:4173
 demo/                     the pages the demo server serves
