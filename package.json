@@ -2,10 +2,7 @@
   "name": "ticket-2-task-manager",
   "private": true,
   "type": "module",
-  "packageManager": "pnpm@10.33.0",
-  "pnpm": {
-    "ignoredBuiltDependencies": ["esbuild", "spawn-sync"]
-  },
+  "packageManager": "pnpm@12.31.0",
   "scripts": {
     "test": "pnpm -r test",
     "typecheck": "pnpm -r typecheck",

@@ -1,1 +1,8 @@
 packages: ["packages/*", "apps/*"]
+
+# pnpm 11+ reads settings here, not from package.json#pnpm or .npmrc.
+autoInstallPeers: true
+shamefullyHoist: false
+allowBuilds:
+  esbuild: false
+  spawn-sync: false
