@@ -15,6 +15,7 @@ import {
   shouldRefresh,
   templateFor,
   templateParses,
+  sameTemplateContent,
   templateSavable,
 } from '../utils/page-flow';
 
@@ -197,5 +198,15 @@ describe('templateSavable', () => {
 
   it('accepts the default', () => {
     expect(templateSavable(DEFAULT_TEMPLATE)).toEqual({ ok: true });
+  });
+});
+
+describe('sameTemplateContent', () => {
+  it('ignores the id', () => {
+    expect(sameTemplateContent(DEFAULT_TEMPLATE, { ...DEFAULT_TEMPLATE, id: 'other' })).toBe(true);
+  });
+
+  it('is false when one field differs', () => {
+    expect(sameTemplateContent(DEFAULT_TEMPLATE, { ...DEFAULT_TEMPLATE, tags: [] })).toBe(false);
   });
 });

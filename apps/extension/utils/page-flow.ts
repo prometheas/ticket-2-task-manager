@@ -56,6 +56,19 @@ export function templateSavable(
   return { ok: true };
 }
 
+/** Same fields apart from `id`. */
+export function sameTemplateContent(a: TaskTemplate, b: TaskTemplate): boolean {
+  return (
+    a.name === b.name &&
+    a.title === b.title &&
+    a.note === b.note &&
+    a.carryDueDate === b.carryDueDate &&
+    a.carryPriority === b.carryPriority &&
+    a.tags.length === b.tags.length &&
+    a.tags.every((tag, i) => tag === b.tags[i])
+  );
+}
+
 /** `buildDraft`, falling back to the default template when a stored one does not parse. */
 export function safeBuildDraft(
   ticket: Ticket,

@@ -10,8 +10,12 @@ import { parseTags } from '@/components/DraftEditor';
 import { useStorage } from '@/hooks/useStorage';
 import { SAMPLE_TICKET } from '@/utils/account-form';
 import { newId } from '@/utils/ids';
-import { templateSavable } from '@/utils/page-flow';
+import { sameTemplateContent, templateSavable } from '@/utils/page-flow';
 import { templates } from '@/utils/storage';
+
+function messageOf(e: unknown): string {
+  return e instanceof Error ? e.message : String(e);
+}
 
 export function Templates() {
   const [list, setList] = useStorage(templates);
@@ -20,25 +24,40 @@ export function Templates() {
   const [edited, setEdited] = useState<TaskTemplate>();
   // Bumped on reset so the editor remounts with the restored default.
   const [resetCount, setResetCount] = useState(0);
+  // A failed storage write, shown in place of the save state.
+  const [writeError, setWriteError] = useState<string>();
   // The inputs take their first value only, so wait for storage.
   if (!list) return null;
   const selected = list.find((t) => t.id === selectedId) ?? list[0] ?? DEFAULT_TEMPLATE;
 
   const shown = edited?.id === selected.id ? edited : selected;
   const savable = templateSavable(shown);
+  // A draft counts, so the button is still there while an edit is unsaved.
   const showReset =
-    selected.id === DEFAULT_TEMPLATE.id && !sameContent(selected, DEFAULT_TEMPLATE);
+    selected.id === DEFAULT_TEMPLATE.id &&
+    (edited?.id === DEFAULT_TEMPLATE.id || !sameTemplateContent(selected, DEFAULT_TEMPLATE));
 
   function change(next: TaskTemplate) {
     setEdited(next);
     // A stored template must parse: open tabs build drafts from it at once.
     if (templateSavable(next).ok) {
-      void setList((list ?? []).map((t) => (t.id === next.id ? next : t)));
+      setList((list ?? []).map((t) => (t.id === next.id ? next : t))).then(
+        () => setWriteError(undefined),
+        (e: unknown) => setWriteError(messageOf(e)),
+      );
     }
   }
 
   async function resetToDefault() {
-    await setList((list ?? []).map((t) => (t.id === DEFAULT_TEMPLATE.id ? DEFAULT_TEMPLATE : t)));
+    try {
+      await setList(
+        (list ?? []).map((t) => (t.id === DEFAULT_TEMPLATE.id ? DEFAULT_TEMPLATE : t)),
+      );
+    } catch (e) {
+      setWriteError(messageOf(e));
+      return;
+    }
+    setWriteError(undefined);
     setEdited(undefined);
     setResetCount((n) => n + 1);
   }
@@ -88,7 +107,11 @@ export function Templates() {
         <div className="stack-sm">
           <Editor key={`${selected.id}:${resetCount}`} template={shown} onChange={change} />
           <p className="small muted">
-            {savable.ok ? 'Saved' : `Not saved: ${savable.reason}`}
+            {writeError
+              ? `Not saved: ${writeError}`
+              : savable.ok
+                ? 'Saved'
+                : `Not saved: ${savable.reason}`}
           </p>
           {showReset && (
             <button className="btn btn-sm" onClick={resetToDefault}>
@@ -113,18 +136,6 @@ export function Templates() {
         </div>
       </div>
     </div>
-  );
-}
-
-function sameContent(a: TaskTemplate, b: TaskTemplate): boolean {
-  return (
-    a.name === b.name &&
-    a.title === b.title &&
-    a.note === b.note &&
-    a.carryDueDate === b.carryDueDate &&
-    a.carryPriority === b.carryPriority &&
-    a.tags.length === b.tags.length &&
-    a.tags.every((tag, i) => tag === b.tags[i])
   );
 }
 
