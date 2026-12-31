@@ -80,6 +80,32 @@ describe('ticket:resolve', () => {
   const resolve = (fetchStub: typeof fetch, page: Partial<Ticket>) =>
     setup({ fetch: fetchStub }).handle({ type: 'ticket:resolve', sourceId: 'jira', detected, page });
 
+  /** The header sent when an older and a newer account both have a token. */
+  async function authorizationFor(host: string) {
+    const store = new LocalCredentialStore();
+    const account = async (id: string, email: string, token: string, lastSeenAt: string) => ({
+      ...trackerAccount,
+      id,
+      settings: { email },
+      credentials: { apiToken: await store.set(token) },
+      lastSeenAt,
+    });
+    await trackerAccounts.setValue([
+      await account('trk_1', 'older@x', 'oldtok', '2026-02-01T00:00:00.000Z'),
+      await account('trk_2', 'newer@x', 'newtok', '2026-03-01T00:00:00.000Z'),
+    ]);
+    const fetchStub = vi.fn<typeof fetch>(respond(issue));
+
+    await setup({ fetch: fetchStub }).handle({
+      type: 'ticket:resolve',
+      sourceId: 'jira',
+      detected: { ...detected, instance: host },
+      page: {},
+    });
+
+    return new Headers(fetchStub.mock.calls[0]?.[1]?.headers).get('Authorization');
+  }
+
   it('takes the title from the API', async () => {
     await expect(resolve(respond(issue), { title: 'From the page' })).resolves.toMatchObject({
       title: 'Fix login',
@@ -97,21 +123,13 @@ describe('ticket:resolve', () => {
   });
 
   it('uses the most recently seen account on the instance', async () => {
-    const token = await new LocalCredentialStore().set('tok');
-    const older = { ...trackerAccount, lastSeenAt: '2026-02-01T00:00:00.000Z' };
-    const newer = {
-      ...trackerAccount,
-      id: 'trk_2',
-      settings: { email: 'demo@example.com' },
-      credentials: { apiToken: token },
-      lastSeenAt: '2026-03-01T00:00:00.000Z',
-    };
-    await trackerAccounts.setValue([older, newer]);
-    const fetchStub = vi.fn<typeof fetch>(respond(issue));
+    await expect(authorizationFor(instance)).resolves.toBe(`Basic ${btoa('newer@x:newtok')}`);
+  });
 
-    await resolve(fetchStub, {});
-
-    expect(new Headers(fetchStub.mock.calls[0]?.[1]?.headers).has('Authorization')).toBe(true);
+  it('matches the account when the detected host is uppercase', async () => {
+    await expect(authorizationFor('ACME.atlassian.net')).resolves.toBe(
+      `Basic ${btoa('newer@x:newtok')}`,
+    );
   });
 
   it('falls back to the url when the page gave nothing', async () => {
@@ -316,6 +334,19 @@ describe('account:secret', () => {
     expect(await credentials.getValue()).toEqual({ [ref]: 'tok' });
   });
 
+  it('keeps the old secret and drops the new one when the account write fails', async () => {
+    const { handle } = setup();
+    await handle(secret('old'));
+    const oldRef = (await stored()).credentials.apiToken!;
+    const write = vi.spyOn(trackerAccounts, 'setValue').mockRejectedValueOnce(new Error('quota'));
+
+    await expect(handle(secret('new'))).rejects.toThrow('quota');
+    write.mockRestore();
+
+    expect((await stored()).credentials).toEqual({ apiToken: oldRef });
+    expect(await credentials.getValue()).toEqual({ [oldRef]: 'old' });
+  });
+
   it('throws on a missing account and stores nothing', async () => {
     await expect(setup().handle(secret('tok', 'trk_gone'))).rejects.toThrow('Account not found.');
     expect(await credentials.getValue()).toEqual({});
@@ -339,6 +370,19 @@ describe('account:upsert', () => {
     expect(await trackerAccounts.getValue()).toEqual([
       { ...trackerAccount, label: 'Renamed', credentials: { apiToken: ref } },
     ]);
+  });
+
+  it('keeps what only discovery writes on a tracker', async () => {
+    const seen = { ...trackerAccount, identity, lastSeenAt: NOW.toISOString() };
+    await trackerAccounts.setValue([seen]);
+
+    await setup().handle({
+      type: 'account:upsert',
+      kind: 'tracker',
+      account: { ...trackerAccount, label: 'Renamed', discoveredAt: NOW.toISOString() },
+    });
+
+    expect(await trackerAccounts.getValue()).toEqual([{ ...seen, label: 'Renamed' }]);
   });
 
   it('appends a new record, ignoring incoming refs and lowercasing the instance', async () => {

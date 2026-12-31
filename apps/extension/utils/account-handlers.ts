@@ -25,10 +25,17 @@ export function createAccountHandlers(
         if (!account) throw new Error('Account not found.');
 
         const { [fieldKey]: oldRef, ...refs } = account.credentials;
-        if (value !== null) refs[fieldKey] = await store.set(value);
-        await list.setValue(
-          accounts.map((a) => (a === account ? { ...account, credentials: refs } : a)),
-        );
+        const newRef = value === null ? null : await store.set(value);
+        if (newRef) refs[fieldKey] = newRef;
+        try {
+          await list.setValue(
+            accounts.map((a) => (a === account ? { ...account, credentials: refs } : a)),
+          );
+        } catch (e) {
+          // No account points at it, so nothing would ever delete it.
+          if (newRef) await store.delete(newRef);
+          throw e;
+        }
         // Deleted last, so the account never points at a missing secret.
         if (oldRef) await store.delete(oldRef);
         return { ok: true };
@@ -45,6 +52,11 @@ export function createAccountHandlers(
         const found = accounts.find((a) => a.id === incoming.id);
         // Only account:secret writes refs.
         const account = { ...incoming, credentials: found?.credentials ?? {} };
+        // The sender's copy may be stale in what only discovery writes.
+        if (msg.kind === 'tracker' && found) {
+          const { identity, discoveredAt, lastSeenAt } = found as TrackerAccount;
+          Object.assign(account, { identity, discoveredAt, lastSeenAt });
+        }
         await list.setValue(
           found ? accounts.map((a) => (a === found ? account : a)) : [...accounts, account],
         );

@@ -26,6 +26,20 @@ export async function sendToBackground<M extends Msg>(msg: M): Promise<Reply<M>>
   return reply as Reply<M>;
 }
 
+/**
+ * Whether a message came from one of the extension's own pages, not a content script.
+ * Compares scheme and host: `URL.origin` is opaque for extension schemes outside browsers.
+ */
+export function isExtensionSender(
+  sender: Browser.runtime.MessageSender,
+  extensionUrl: string,
+): boolean {
+  if (!sender.url) return false;
+  const from = new URL(sender.url);
+  const own = new URL(extensionUrl);
+  return from.protocol === own.protocol && from.host === own.host;
+}
+
 export function onMessage(
   handler: (msg: Msg, sender: Browser.runtime.MessageSender) => Promise<unknown>,
 ): void {
