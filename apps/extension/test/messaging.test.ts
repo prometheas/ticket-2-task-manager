@@ -1,7 +1,7 @@
 import type { Detected, Msg, TaskDraft, Ticket } from '@t2tm/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeBrowser } from 'wxt/testing/fake-browser';
-import { BackgroundError, onMessage, sendToBackground } from '../utils/messaging';
+import { BackgroundError, isExtensionSender, onMessage, sendToBackground } from '../utils/messaging';
 
 // fake-browser's sendMessage passes no sendResponse and resolves with the listener's return
 // value, so deliver the way a real browser does: the reply arrives through sendResponse.
@@ -86,5 +86,19 @@ describe('messaging', () => {
         sinkAccountId: 'snk',
       }),
     ).resolves.toEqual(errorReply);
+  });
+});
+
+describe('isExtensionSender', () => {
+  const own = 'chrome-extension://abc/';
+
+  it('accepts an extension page', () => {
+    expect(isExtensionSender({ url: 'chrome-extension://abc/options.html' }, own)).toBe(true);
+  });
+
+  it('rejects web pages, other extensions and a missing url', () => {
+    expect(isExtensionSender({ url: 'https://acme.atlassian.net/browse/A-1' }, own)).toBe(false);
+    expect(isExtensionSender({ url: 'chrome-extension://other/options.html' }, own)).toBe(false);
+    expect(isExtensionSender({}, own)).toBe(false);
   });
 });

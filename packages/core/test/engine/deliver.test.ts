@@ -16,6 +16,16 @@ const fullCaps: SinkCapabilities = {
   priority: { levels: 4 },
 };
 
+const inNoteCaps: SinkCapabilities = {
+  note: {},
+  url: 'in-note',
+  dueDate: { time: false },
+  tags: { shape: 'list' },
+  project: { shape: 'free-text' },
+  flag: true,
+  priority: false,
+};
+
 const draft: TaskDraft = {
   title: 'Fix the bug',
   note: 'Steps to reproduce',
@@ -111,6 +121,18 @@ describe('shapeDraft', () => {
 
   test("note: false with url: 'in-note' still carries the url in the note", () => {
     expect(shape({ note: false, url: 'in-note' })).toEqual({ ...draft, note: draft.url, url: '' });
+  });
+
+  test("url: 'in-note' does not append the url when the note already contains it", () => {
+    const inNoteUrl = 'https://x/browse/A-1';
+    const result = shapeDraft({ ...draft, note: `${inNoteUrl}\n\nbody`, url: inNoteUrl }, inNoteCaps);
+    expect(result.note).toBe(`${inNoteUrl}\n\nbody`);
+  });
+
+  test("url: 'in-note' still appends the url when the note lacks it", () => {
+    expect(shapeDraft({ ...draft, note: 'body', url: 'https://x/browse/A-1' }, inNoteCaps).note).toBe(
+      'body\n\nhttps://x/browse/A-1',
+    );
   });
 
   test("url: 'in-note' with an empty url leaves the note alone", () => {

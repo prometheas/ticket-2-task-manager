@@ -21,6 +21,10 @@ Design rules that outrank convenience:
   `storage` and `i18n`; `send` and `verify` run only in the background, through
   the `defineHandler` handler over core's `Msg` union. Pure calls such as
   `delivery(account)` may run anywhere.
+- Secrets are set or cleared only through `account:secret` (and deleted by
+  `account:remove`); account lists and credentials are written only in the
+  background, serialized by its lock. The options page sends
+  `account:upsert` / `account:secret` / `account:remove` / `account:ensure`.
 - Many accounts per tracker. A tracker account is keyed by (source id,
   instance host, identity external id). Never assume one Jira or one GitHub.
 - Cross-browser from the start. Use WXT's `browser` API, not `chrome.*`.
@@ -61,13 +65,14 @@ packages/core             domain, contracts, template engine, registry, engine;
 packages/providers        sources: jira; sinks: omnifocus
 apps/extension            the WXT browser extension
   entrypoints/            background.ts, ticket.content/ (pill, panel), options/
-  utils/                  handlers, messaging, storage, manifest matches
-  components/             React components shared by the panel and options page
+  entrypoints/options/accounts/  account cards, add forms, default fields
+  utils/                  handlers, account-handlers, messaging, storage, credentials, lock, manifest
+  components/             shared React components (panel, options); SecretField
   hooks/                  React hooks shared by the panel and options page
   assets/                 shared stylesheet
   test/                   Vitest unit tests
-  e2e/                    Playwright smoke test
-  playwright.config.ts    smoke test setup; starts the demo server
+  e2e/                    Playwright smoke and accounts tests (fixtures.ts loads the build)
+  playwright.config.ts    e2e setup; starts the demo server
 scripts/demo-server.mjs   fake Jira on http://localhost:4173
 demo/                     the pages the demo server serves
 docs/adr                  architecture decision records
@@ -87,7 +92,7 @@ pnpm dev                  WXT dev mode for the extension (Chrome)
 pnpm build                Chrome MV3 -> apps/extension/.output/chrome-mv3
 pnpm zip                  zip of the Chrome build
 pnpm demo                 fake Jira for testing; stays up until killed
-pnpm e2e                  builds, then runs the Playwright smoke test
+pnpm e2e                  builds, then runs the Playwright smoke and accounts tests
 ```
 
 `pnpm e2e` needs port 4173 free because it starts its own demo server, so stop

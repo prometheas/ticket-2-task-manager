@@ -10,24 +10,56 @@ import { parseTags } from '@/components/DraftEditor';
 import { useStorage } from '@/hooks/useStorage';
 import { SAMPLE_TICKET } from '@/utils/account-form';
 import { newId } from '@/utils/ids';
-import { templateParses } from '@/utils/page-flow';
+import { sameTemplateContent, templateSavable } from '@/utils/page-flow';
 import { templates } from '@/utils/storage';
+
+function messageOf(e: unknown): string {
+  return e instanceof Error ? e.message : String(e);
+}
 
 export function Templates() {
   const [list, setList] = useStorage(templates);
   const [selectedId, setSelectedId] = useState(DEFAULT_TEMPLATE.id);
   // What was last typed. It can be ahead of storage while a section tag is half typed.
   const [edited, setEdited] = useState<TaskTemplate>();
+  // Bumped on reset so the editor remounts with the restored default.
+  const [resetCount, setResetCount] = useState(0);
+  // A failed storage write, shown in place of the save state.
+  const [writeError, setWriteError] = useState<string>();
   // The inputs take their first value only, so wait for storage.
   if (!list) return null;
   const selected = list.find((t) => t.id === selectedId) ?? list[0] ?? DEFAULT_TEMPLATE;
 
   const shown = edited?.id === selected.id ? edited : selected;
+  const savable = templateSavable(shown);
+  // A draft counts, so the button is still there while an edit is unsaved.
+  const showReset =
+    selected.id === DEFAULT_TEMPLATE.id &&
+    (edited?.id === DEFAULT_TEMPLATE.id || !sameTemplateContent(selected, DEFAULT_TEMPLATE));
 
   function change(next: TaskTemplate) {
     setEdited(next);
     // A stored template must parse: open tabs build drafts from it at once.
-    if (templateParses(next)) void setList((list ?? []).map((t) => (t.id === next.id ? next : t)));
+    if (templateSavable(next).ok) {
+      setList((list ?? []).map((t) => (t.id === next.id ? next : t))).then(
+        () => setWriteError(undefined),
+        (e: unknown) => setWriteError(messageOf(e)),
+      );
+    }
+  }
+
+  async function resetToDefault() {
+    try {
+      await setList(
+        (list ?? []).map((t) => (t.id === DEFAULT_TEMPLATE.id ? DEFAULT_TEMPLATE : t)),
+      );
+    } catch (e) {
+      setWriteError(messageOf(e));
+      return;
+    }
+    setWriteError(undefined);
+    setEdited(undefined);
+    setResetCount((n) => n + 1);
   }
 
   async function duplicate() {
@@ -72,7 +104,21 @@ export function Templates() {
         )}
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
-        <Editor key={selected.id} template={shown} onChange={change} />
+        <div className="stack-sm">
+          <Editor key={`${selected.id}:${resetCount}`} template={shown} onChange={change} />
+          <p className="small muted">
+            {writeError
+              ? `Not saved: ${writeError}`
+              : savable.ok
+                ? 'Saved'
+                : `Not saved: ${savable.reason}`}
+          </p>
+          {showReset && (
+            <button className="btn btn-sm" onClick={resetToDefault}>
+              Reset to default
+            </button>
+          )}
+        </div>
         <div className="stack-sm">
           <h3>Preview with a sample ticket</h3>
           <Preview template={shown} />

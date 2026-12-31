@@ -4,12 +4,17 @@ import {
   ticketFromDetected,
   trackerAccountKey,
   type ConnectorContext,
+  type CredentialRef,
+  type CredentialStore,
   type Handlers,
   type Identity,
   type Registry,
   type TrackerAccount,
 } from '@t2tm/core';
+import { createAccountHandlers } from './account-handlers';
+import { credentialResolver } from './credentials';
 import { newId } from './ids';
+import { createLock } from './lock';
 import { prefs, sinkAccounts, trackerAccounts } from './storage';
 
 export interface HandlerDeps {
@@ -17,6 +22,7 @@ export interface HandlerDeps {
   fetch: typeof fetch;
   openOptionsPage(): Promise<void>;
   now(): Date;
+  credentials: CredentialStore;
 }
 
 /** Newest `lastSeenAt` first, then newest `discoveredAt`. */
@@ -29,13 +35,32 @@ function byLastSeen(a: TrackerAccount, b: TrackerAccount): number {
 
 export function createHandlers(deps: HandlerDeps): Handlers {
   const { registry } = deps;
-  // No credential store until a later milestone.
-  const context = { fetch: deps.fetch, credential: async () => null };
+  // One lock for every account and prefs write.
+  const locked = createLock();
+
+  function ctxFor<A extends { credentials: Record<string, CredentialRef> }>(account?: A) {
+    return {
+      fetch: deps.fetch,
+      account,
+      credential: credentialResolver(deps.credentials, account),
+    };
+  }
 
   async function identify(sourceId: string, instance: string): Promise<Identity | undefined> {
     const { capabilities, connector } = registry.source(sourceId);
     if (!capabilities.identity) return undefined;
-    return (await connector.identify?.(instance, context)) ?? undefined;
+    return (await connector.identify?.(instance, ctxFor())) ?? undefined;
+  }
+
+  /** Accounts on a lowercase host, most recently seen first. */
+  function accountsOn(
+    accounts: readonly TrackerAccount[],
+    sourceId: string,
+    instance: string,
+  ): TrackerAccount[] {
+    return accounts
+      .filter((a) => a.sourceId === sourceId && a.instance.toLowerCase() === instance)
+      .sort(byLastSeen);
   }
 
   /**
@@ -48,22 +73,26 @@ export function createHandlers(deps: HandlerDeps): Handlers {
     instance: string,
     identity: Identity | undefined,
   ): TrackerAccount | undefined {
-    const onInstance = accounts.filter((a) => a.sourceId === sourceId && a.instance === instance);
-    if (!identity?.externalId) return onInstance.sort(byLastSeen)[0];
+    const onInstance = accountsOn(accounts, sourceId, instance);
+    if (!identity?.externalId) return onInstance[0];
     const key = trackerAccountKey({ sourceId, instance, identity });
     return (
-      onInstance.find((a) => trackerAccountKey(a) === key) ??
+      onInstance.find((a) => trackerAccountKey({ ...a, instance }) === key) ??
       onInstance.find((a) => !a.identity?.externalId)
     );
   }
 
   return {
+    ...createAccountHandlers(deps.credentials, locked),
+
     'ticket:resolve': async ({ sourceId, detected, page }) => {
       const url = ticketFromDetected(sourceId, detected, deps.now());
-      const account = (await trackerAccounts.getValue()).find(
-        (a) => a.sourceId === sourceId && a.instance === detected.instance,
+      const [account] = accountsOn(
+        await trackerAccounts.getValue(),
+        sourceId,
+        detected.instance.toLowerCase(),
       );
-      const ctx: ConnectorContext = { ...context, account };
+      const ctx: ConnectorContext = ctxFor(account);
       let api;
       try {
         api = await registry.source(sourceId).connector.fetchTicket(detected, ctx);
@@ -75,33 +104,37 @@ export function createHandlers(deps: HandlerDeps): Handlers {
       return mergeLayers({ url, dom: page, api });
     },
 
-    'account:ensure': async ({ sourceId, instance }) => {
+    'account:ensure': async ({ sourceId, instance: host }) => {
+      const instance = host.toLowerCase();
+      // Outside the lock: a slow tracker must not stall other account writes.
       const identity = await identify(sourceId, instance);
-      const accounts = await trackerAccounts.getValue();
-      const seenAt = deps.now().toISOString();
-      const found = findAccount(accounts, sourceId, instance, identity);
-      const account: TrackerAccount = found
-        ? {
-            ...found,
-            identity: found.identity?.externalId ? found.identity : (identity ?? found.identity),
-            lastSeenAt: seenAt,
-          }
-        : {
-            id: newId('trk'),
-            sourceId,
-            instance,
-            label: `${registry.source(sourceId).name} · ${instance}`,
-            identity,
-            credentials: {},
-            settings: {},
-            defaults: {},
-            discoveredAt: seenAt,
-            lastSeenAt: seenAt,
-          };
-      await trackerAccounts.setValue(
-        found ? accounts.map((a) => (a === found ? account : a)) : [...accounts, account],
-      );
-      return { account, discovered: !found };
+      return locked(async () => {
+        const accounts = await trackerAccounts.getValue();
+        const seenAt = deps.now().toISOString();
+        const found = findAccount(accounts, sourceId, instance, identity);
+        const account: TrackerAccount = found
+          ? {
+              ...found,
+              identity: found.identity?.externalId ? found.identity : (identity ?? found.identity),
+              lastSeenAt: seenAt,
+            }
+          : {
+              id: newId('trk'),
+              sourceId,
+              instance,
+              label: `${registry.source(sourceId).name} · ${instance}`,
+              identity,
+              credentials: {},
+              settings: {},
+              defaults: {},
+              discoveredAt: seenAt,
+              lastSeenAt: seenAt,
+            };
+        await trackerAccounts.setValue(
+          found ? accounts.map((a) => (a === found ? account : a)) : [...accounts, account],
+        );
+        return { account, discovered: !found };
+      });
     },
 
     'task:send': async ({ draft, sinkAccountId }) => {
@@ -109,9 +142,11 @@ export function createHandlers(deps: HandlerDeps): Handlers {
       if (!account) {
         return { kind: 'error', message: 'That task app account no longer exists.', retryable: false };
       }
-      const result = await deliver(registry.sink(account.sinkId), draft, account, context);
+      const result = await deliver(registry.sink(account.sinkId), draft, account, ctxFor(account));
       if (result.kind !== 'error') {
-        await prefs.setValue({ ...(await prefs.getValue()), lastSinkAccountId: account.id });
+        await locked(async () =>
+          prefs.setValue({ ...(await prefs.getValue()), lastSinkAccountId: account.id }),
+        );
       }
       return result;
     },
@@ -120,7 +155,7 @@ export function createHandlers(deps: HandlerDeps): Handlers {
       const account = (await sinkAccounts.getValue()).find((a) => a.id === sinkAccountId);
       if (!account) return { ok: false, message: 'Account not found.' };
       const sink = registry.sink(account.sinkId);
-      const verdict = await sink.verify?.(account, context);
+      const verdict = await sink.verify?.(account, ctxFor(account));
       return verdict ?? { ok: true, message: 'Nothing to verify for this app.' };
     },
 

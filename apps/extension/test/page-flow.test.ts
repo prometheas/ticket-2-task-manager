@@ -15,6 +15,8 @@ import {
   shouldRefresh,
   templateFor,
   templateParses,
+  sameTemplateContent,
+  templateSavable,
 } from '../utils/page-flow';
 
 function sink(id: string, defaults: SinkAccount['defaults'] = {}): SinkAccount {
@@ -177,4 +179,34 @@ describe('templateParses', () => {
       expect(templateParses({ ...DEFAULT_TEMPLATE, ...broken })).toBe(false);
     },
   );
+});
+
+describe('templateSavable', () => {
+  it('refuses a blank name', () => {
+    expect(templateSavable({ ...DEFAULT_TEMPLATE, name: ' ' })).toEqual({
+      ok: false,
+      reason: 'Name is empty.',
+    });
+  });
+
+  it('refuses an unclosed section', () => {
+    expect(templateSavable({ ...DEFAULT_TEMPLATE, note: '{{#x}}' })).toEqual({
+      ok: false,
+      reason: 'Template does not parse.',
+    });
+  });
+
+  it('accepts the default', () => {
+    expect(templateSavable(DEFAULT_TEMPLATE)).toEqual({ ok: true });
+  });
+});
+
+describe('sameTemplateContent', () => {
+  it('ignores the id', () => {
+    expect(sameTemplateContent(DEFAULT_TEMPLATE, { ...DEFAULT_TEMPLATE, id: 'other' })).toBe(true);
+  });
+
+  it('is false when one field differs', () => {
+    expect(sameTemplateContent(DEFAULT_TEMPLATE, { ...DEFAULT_TEMPLATE, tags: [] })).toBe(false);
+  });
 });

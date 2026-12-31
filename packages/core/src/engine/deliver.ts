@@ -22,7 +22,7 @@ export function shapeDraft(draft: TaskDraft, caps: SinkCapabilities): TaskDraft 
     shaped.note = shaped.note.slice(0, maxLength);
   }
 
-  if (caps.url === 'in-note' && shaped.url) {
+  if (caps.url === 'in-note' && shaped.url && !shaped.note.includes(shaped.url)) {
     shaped.note = appendUrl(shaped.note, shaped.url, maxLength);
   }
   if (caps.url !== 'field') shaped.url = '';
