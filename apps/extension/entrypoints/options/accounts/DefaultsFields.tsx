@@ -1,27 +1,30 @@
 import type { AccountDefaults, TaskTemplate } from '@t2tm/core';
-import { useId } from 'react';
+import { useId, useState } from 'react';
 import { parseTags } from '@/components/DraftEditor';
 import { Field } from '@/components/Field';
 
-export function NameField({ value, onChange }: { value: string; onChange(value: string): void }) {
-  return (
-    <Field
-      spec={{ key: 'label', label: 'Name', kind: 'text' }}
-      value={value}
-      onChange={onChange}
-    />
-  );
+interface NameProps {
+  value: string;
+  onChange(value: string): void;
+  onCommit?(value: string): void;
+}
+
+export function NameField(props: NameProps) {
+  return <Field spec={{ key: 'label', label: 'Name', kind: 'text' }} {...props} />;
 }
 
 interface Props {
   defaults: AccountDefaults;
   templates: TaskTemplate[];
   onChange(defaults: AccountDefaults): void;
+  onCommit(defaults: AccountDefaults): void;
 }
 
 /** The defaults both kinds of account have. */
-export function DefaultsFields({ defaults, templates, onChange }: Props) {
+export function DefaultsFields({ defaults, templates, onChange, onCommit }: Props) {
   const id = useId();
+  // The text as typed: rebuilding it from the parsed tags would eat each comma.
+  const [tags, setTags] = useState(() => (defaults.tags ?? []).join(', '));
   return (
     <>
       <div className="field-inline">
@@ -31,8 +34,12 @@ export function DefaultsFields({ defaults, templates, onChange }: Props) {
             id={`${id}-tags`}
             className="input"
             placeholder="comma, separated"
-            defaultValue={(defaults.tags ?? []).join(', ')}
-            onChange={(e) => onChange({ ...defaults, tags: parseTags(e.target.value) })}
+            value={tags}
+            onChange={(e) => {
+              setTags(e.target.value);
+              onChange({ ...defaults, tags: parseTags(e.target.value) });
+            }}
+            onBlur={() => onCommit(defaults)}
           />
         </div>
         <div className="field">
@@ -40,8 +47,9 @@ export function DefaultsFields({ defaults, templates, onChange }: Props) {
           <input
             id={`${id}-project`}
             className="input"
-            defaultValue={defaults.project ?? ''}
+            value={defaults.project ?? ''}
             onChange={(e) => onChange({ ...defaults, project: e.target.value || undefined })}
+            onBlur={() => onCommit(defaults)}
           />
         </div>
       </div>
@@ -51,7 +59,11 @@ export function DefaultsFields({ defaults, templates, onChange }: Props) {
           id={`${id}-template`}
           className="select"
           value={defaults.templateId ?? ''}
-          onChange={(e) => onChange({ ...defaults, templateId: e.target.value || undefined })}
+          onChange={(e) => {
+            const next = { ...defaults, templateId: e.target.value || undefined };
+            onChange(next);
+            onCommit(next);
+          }}
         >
           <option value="">(default)</option>
           {templates.map((t) => (

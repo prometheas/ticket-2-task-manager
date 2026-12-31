@@ -8,7 +8,7 @@ import { NameField } from './DefaultsFields';
 interface Props {
   sinkId: string;
   onCancel(): void;
-  onSave(account: SinkAccount): void;
+  onSave(account: SinkAccount): Promise<void>;
 }
 
 export function AddSinkForm({ sinkId, onCancel, onSave }: Props) {
@@ -16,6 +16,15 @@ export function AddSinkForm({ sinkId, onCancel, onSave }: Props) {
   const fields = sink.settings.filter((f) => f.kind !== 'secret');
   const [label, setLabel] = useState(sink.name);
   const [settings, setSettings] = useState(() => initialSettings(fields));
+  // One account per submit, however often Save is clicked.
+  const [busy, setBusy] = useState(false);
+
+  async function save() {
+    setBusy(true);
+    await onSave(newSinkAccount(sink, label, settings, new Date()));
+    setBusy(false);
+  }
+
   return (
     <div className="card stack" style={{ borderColor: 'var(--accent)' }}>
       <h2>New {sink.name} destination</h2>
@@ -37,8 +46,8 @@ export function AddSinkForm({ sinkId, onCancel, onSave }: Props) {
         </button>
         <button
           className="btn btn-primary"
-          disabled={missingRequired(fields, settings).length > 0}
-          onClick={() => onSave(newSinkAccount(sink, label, settings, new Date()))}
+          disabled={busy || missingRequired(fields, settings).length > 0}
+          onClick={save}
         >
           Save
         </button>

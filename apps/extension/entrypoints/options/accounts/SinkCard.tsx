@@ -1,9 +1,9 @@
 import type { SinkAccount, TaskTemplate } from '@t2tm/core';
-import { useState } from 'react';
 import { Field } from '@/components/Field';
 import { registry } from '@/utils/registry';
 import { DefaultsFields, NameField } from './DefaultsFields';
 import { request, type Notify } from './request';
+import { useDraft } from './useDraft';
 
 const DELIVERY = { api: 'API', 'url-scheme': 'URL scheme', mail: 'Mail' } as const;
 
@@ -15,11 +15,12 @@ interface Props {
 
 export function SinkCard({ account, templates, notify }: Props) {
   const sink = registry.sink(account.sinkId);
-  const [open, setOpen] = useState(false);
   const target = { kind: 'sink', accountId: account.id } as const;
 
-  const save = (next: SinkAccount) =>
-    void request({ type: 'account:upsert', kind: 'sink', account: next }, notify);
+  const { draft, setDraft, commit } = useDraft(account, (next) =>
+    request({ type: 'account:upsert', kind: 'sink', account: next }, notify),
+  );
+  const shown = draft ?? account;
 
   async function setSecret(fieldKey: string, value: string | null) {
     await request({ type: 'account:secret', ...target, fieldKey, value }, notify);
@@ -35,9 +36,12 @@ export function SinkCard({ account, templates, notify }: Props) {
     void request({ type: 'account:remove', ...target }, notify);
   }
 
-  function toggle() {
-    if (open) notify({ text: 'Saved.' });
-    setOpen(!open);
+  async function toggle() {
+    if (!draft) return setDraft(account);
+    // On failure the form stays open under the error toast.
+    if (!(await commit(draft))) return;
+    setDraft(null);
+    notify({ text: 'Saved.' });
   }
 
   return (
@@ -45,10 +49,10 @@ export function SinkCard({ account, templates, notify }: Props) {
       <div className="row">
         <div className="grow">
           <div className="row">
-            <strong>{account.label}</strong>
+            <strong>{shown.label}</strong>
             <span className="badge">{sink.name}</span>
           </div>
-          <div className="small muted">{DELIVERY[sink.delivery(account)]}</div>
+          <div className="small muted">{DELIVERY[sink.delivery(shown)]}</div>
         </div>
         {sink.verify && (
           <button className="btn btn-sm" onClick={test}>
@@ -56,31 +60,41 @@ export function SinkCard({ account, templates, notify }: Props) {
           </button>
         )}
         <button className="btn btn-sm btn-ghost" onClick={toggle}>
-          {open ? 'Done' : 'Edit'}
+          {draft ? 'Done' : 'Edit'}
         </button>
       </div>
-      {open && (
+      {draft && (
         <div className="stack-sm">
-          <NameField value={account.label} onChange={(label) => save({ ...account, label })} />
-          {sink.settings.map((f) => (
-            <Field
-              key={f.key}
-              spec={f}
-              value={account.settings[f.key] ?? ''}
-              onChange={(value) =>
-                save({ ...account, settings: { ...account.settings, [f.key]: value } })
-              }
-              secret={{
-                isSet: Object.hasOwn(account.credentials, f.key),
-                onSave: (value) => setSecret(f.key, value),
-                onClear: () => setSecret(f.key, null),
-              }}
-            />
-          ))}
+          <NameField
+            value={draft.label}
+            onChange={(label) => setDraft({ ...draft, label })}
+            onCommit={(label) => void commit({ ...draft, label })}
+          />
+          {sink.settings.map((f) => {
+            const edited = (value: string) => ({
+              ...draft,
+              settings: { ...draft.settings, [f.key]: value },
+            });
+            return (
+              <Field
+                key={f.key}
+                spec={f}
+                value={draft.settings[f.key] ?? ''}
+                onChange={(value) => setDraft(edited(value))}
+                onCommit={(value) => void commit(edited(value))}
+                secret={{
+                  isSet: Object.hasOwn(account.credentials, f.key),
+                  onSave: (value) => setSecret(f.key, value),
+                  onClear: () => setSecret(f.key, null),
+                }}
+              />
+            );
+          })}
           <DefaultsFields
-            defaults={account.defaults}
+            defaults={draft.defaults}
             templates={templates}
-            onChange={(defaults) => save({ ...account, defaults })}
+            onChange={(defaults) => setDraft({ ...draft, defaults })}
+            onCommit={(defaults) => void commit({ ...draft, defaults })}
           />
           <div className="row" style={{ justifyContent: 'flex-end' }}>
             <button className="btn btn-sm btn-danger" onClick={remove}>

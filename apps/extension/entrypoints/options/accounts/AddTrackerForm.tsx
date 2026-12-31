@@ -1,4 +1,4 @@
-import { useId, useState, type FormEvent } from 'react';
+import { useId, useRef, useState, type FormEvent } from 'react';
 import { instanceAllowed, normalizeInstance } from '@/utils/account-form';
 import { registry } from '@/utils/registry';
 import { request, type Notify } from './request';
@@ -11,7 +11,11 @@ export function AddTrackerForm({ notify }: { notify: Notify }) {
   // Adding asks the tracker who is signed in, which can take a while.
   const [busy, setBusy] = useState(false);
 
+  // Counts opens and cancels, to tell whether the form that was submitted is still up.
+  const form = useRef(0);
+
   function open(next: string | null) {
+    form.current += 1;
     setSourceId(next);
     setHost('');
   }
@@ -27,12 +31,13 @@ export function AddTrackerForm({ notify }: { notify: Notify }) {
       });
     }
     setBusy(true);
+    const submitted = form.current;
     const reply = await request({ type: 'account:ensure', sourceId, instance }, notify);
     setBusy(false);
     if (!reply) return;
     const { label, identity } = reply.account;
     notify({ text: identity ? `Added ${label}` : `Added ${label}. Not signed in there yet.` });
-    open(null);
+    if (form.current === submitted) open(null);
   }
 
   return (
