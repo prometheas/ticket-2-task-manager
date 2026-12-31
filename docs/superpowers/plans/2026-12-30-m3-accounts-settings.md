@@ -43,7 +43,7 @@
 - Produces: `Msg` gains
   `{ type: 'account:secret'; kind: 'tracker' | 'sink'; accountId: string; fieldKey: string; value: string | null }` and
   `{ type: 'account:remove'; kind: 'tracker' | 'sink'; accountId: string }` and
-  `{ type: 'account:upsert'; kind: 'tracker'; account: TrackerAccount } | { type: 'account:upsert'; kind: 'sink'; account: SinkAccount }`. All three reply `{ ok: true }` (the existing `ReplyFor` fall-through; do not edit `ReplyFor`).| 'sink'; accountId: string }`. Both reply `{ ok: true }` (the existing `ReplyFor` fall-through; do not edit `ReplyFor`).
+  `{ type: 'account:upsert'; kind: 'tracker'; account: TrackerAccount } | { type: 'account:upsert'; kind: 'sink'; account: SinkAccount }`. All three reply `{ ok: true }` (the existing `ReplyFor` fall-through; do not edit `ReplyFor`).
 - Produces: `shapeDraft` no longer appends the URL when `caps.url === 'in-note'` and `shaped.note.includes(shaped.url)`.
 
 - [ ] **Step 1: Failing tests**
