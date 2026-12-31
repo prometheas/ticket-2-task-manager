@@ -40,7 +40,6 @@ if [[ ! -x "$PACKAGER" ]]; then
 fi
 
 mkdir -p "$OUT"
-# The emitted app bundle id varies by Xcode version (see ADR 0009); it is fixed at M8 with an App ID.
 "${CLEAN[@]}" "$PACKAGER" "$SRC" \
   --project-location "$OUT" \
   --app-name "$APP" \
@@ -53,6 +52,12 @@ mkdir -p "$OUT"
   --force
 
 PROJECT="$OUT/$APP/$APP.xcodeproj"
+
+# Newer Xcodes (27) derive the app's bundle id from --app-name and ignore --bundle-identifier for
+# the app, while the extension keeps the requested id. Xcode then refuses an appex whose id is not
+# prefixed by its parent's. Pin the app id so both read io.github.prometheas.ticket2task(.Extension).
+/usr/bin/sed -i '' 's/"PRODUCT_BUNDLE_IDENTIFIER": "io\.github\.prometheas\.Ticket-to-Task"/"PRODUCT_BUNDLE_IDENTIFIER": "io.github.prometheas.ticket2task"/' \
+  "$PROJECT/project.xcproj"
 echo "Xcode project: $PROJECT"
 
 # Scan every argument, so a "--" forwarded by pnpm is harmless.
