@@ -92,6 +92,12 @@ describe('messaging', () => {
 describe('isExtensionSender', () => {
   const own = 'chrome-extension://abc/';
 
+  it('accepts Firefox and Safari extension pages against their own base URL', () => {
+    expect(isExtensionSender({ url: 'moz-extension://1f2e-3d4c/options.html' }, 'moz-extension://1f2e-3d4c/')).toBe(true);
+    expect(isExtensionSender({ url: 'safari-web-extension://ABCD-1234/options.html' }, 'safari-web-extension://ABCD-1234/')).toBe(true);
+    expect(isExtensionSender({ url: 'moz-extension://other/options.html' }, 'moz-extension://1f2e-3d4c/')).toBe(false);
+  });
+
   it('accepts an extension page', () => {
     expect(isExtensionSender({ url: 'chrome-extension://abc/options.html' }, own)).toBe(true);
   });
