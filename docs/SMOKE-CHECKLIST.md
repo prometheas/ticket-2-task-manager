@@ -24,7 +24,9 @@ Checks:
 2. The panel opens with the ticket title and `full details`.
 3. "Add one" in the panel (the gear icon once a task app exists) opens the options page in a tab.
 4. On the options page, choose "Add OmniFocus" with the URL scheme channel. Send from the panel:
-   the browser asks to open OmniFocus.
+   the browser asks to open OmniFocus. Accept, then confirm a task titled
+   `DEMO-42: Checkout button unresponsive on iOS Safari` appears in the OmniFocus inbox, with
+   the ticket URL in its note.
 5. On the Jira account choose Edit, set an API token, reload the options page and choose Edit
    again: the token reads `Set`.
 6. On the Jira account choose Edit, then Forget, and confirm: the card disappears.
@@ -48,7 +50,9 @@ Checks:
 3. "Add one" in the panel (the gear icon once a task app exists) opens the options page in a tab.
 4. On the options page, choose "Add OmniFocus" with the URL scheme channel. Send from the panel:
    the browser asks to open OmniFocus (Firefox shows an OS prompt; this step is one of the most
-   likely to differ).
+   likely to differ). Accept, then confirm a task titled
+   `DEMO-42: Checkout button unresponsive on iOS Safari` appears in the OmniFocus inbox, with
+   the ticket URL in its note.
 5. On the Jira account choose Edit, set an API token, reload the options page and choose Edit
    again: the token reads `Set`.
 6. On the Jira account choose Edit, then Forget, and confirm: the card disappears.
@@ -73,7 +77,9 @@ Checks:
    The Safari manifest has no `open_in_tab` (WXT strips it), so confirm how Safari opens it.
 4. On the options page, choose "Add OmniFocus" with the URL scheme channel. Send from the panel:
    the browser asks to open OmniFocus (Safari shows an OS prompt; this step is one of the most
-   likely to differ).
+   likely to differ). Accept, then confirm a task titled
+   `DEMO-42: Checkout button unresponsive on iOS Safari` appears in the OmniFocus inbox, with
+   the ticket URL in its note.
 5. On the Jira account choose Edit, set an API token, reload the options page and choose Edit
    again: the token reads `Set`.
 6. On the Jira account choose Edit, then Forget, and confirm: the card disappears.
