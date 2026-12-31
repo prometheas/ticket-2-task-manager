@@ -1,6 +1,6 @@
-import type { ConnectorContext, Detected } from '@t2tm/core';
-import { describe, expect, it } from 'vitest';
-import { JiraApiError, jiraCloud } from '../src/sources/jira-cloud';
+import type { ConnectorContext, Detected, TrackerAccount } from '@t2tm/core';
+import { describe, expect, it, vi } from 'vitest';
+import { JiraApiError, jiraAuth, jiraCloud } from '../src/sources/jira-cloud';
 
 const detected: Detected = {
   instance: 'acme.atlassian.net',
@@ -139,5 +139,58 @@ describe('jiraCloud.connector.identify', () => {
   it('returns null when the request throws', async () => {
     const ctx = context(myself);
     expect(await identify({ ...ctx, fetch: async () => Promise.reject(new Error('offline')) })).toBeNull();
+  });
+});
+
+describe('jiraCloud API token login', () => {
+  const account: TrackerAccount = {
+    id: 'acc-1',
+    sourceId: 'jira',
+    instance: detected.instance,
+    label: 'Acme',
+    credentials: {},
+    settings: {},
+    defaults: {},
+    discoveredAt: '2026-12-30T00:00:00.000Z',
+  };
+
+  /** The request init sent for a ticket fetch with the given email and stored secrets. */
+  async function sentInit(email: string | undefined, secrets: Record<string, string>) {
+    const fetch = vi.fn<typeof globalThis.fetch>(async () => new Response(JSON.stringify(issue({}))));
+    await jiraCloud.connector.fetchTicket(detected, {
+      fetch,
+      account: { ...account, settings: email ? { email } : {} },
+      credential: async (key) => secrets[key] ?? null,
+    });
+    return fetch.mock.calls[0]?.[1];
+  }
+
+  const session = { credentials: 'include', headers: { Accept: 'application/json' } };
+
+  it('declares email and apiToken settings', () => {
+    expect(jiraCloud.settings.map((f) => [f.key, f.kind])).toEqual([
+      ['email', 'email'],
+      ['apiToken', 'secret'],
+    ]);
+  });
+
+  it('uses Basic auth and omits cookies when email and token are present', async () => {
+    expect(await sentInit('a@b.c', { apiToken: 'tok' })).toEqual({
+      credentials: 'omit',
+      headers: { Accept: 'application/json', Authorization: `Basic ${btoa('a@b.c:tok')}` },
+    });
+  });
+
+  it('uses the browser session without a token', async () => {
+    expect(await sentInit('a@b.c', {})).toStrictEqual(session);
+  });
+
+  it('uses the browser session when the token has no email', async () => {
+    expect(await sentInit(undefined, { apiToken: 'tok' })).toStrictEqual(session);
+  });
+
+  it('falls back to the session when the email is not Latin-1', () => {
+    // U+0142 is outside Latin-1, so btoa throws; U+00FC would not.
+    expect(jiraAuth('ł@b.c', 'tok')).toEqual({ headers: {}, credentials: 'include' });
   });
 });

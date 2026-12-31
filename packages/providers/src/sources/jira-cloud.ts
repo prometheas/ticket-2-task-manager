@@ -50,11 +50,30 @@ export class JiraApiError extends Error {
   }
 }
 
+/**
+ * How to authenticate a request: Basic auth when an email and API token are both
+ * set, else the browser session.
+ */
+export function jiraAuth(
+  email: string | undefined,
+  token: string | null,
+): { headers: Record<string, string>; credentials: RequestCredentials } {
+  if (email && token) {
+    try {
+      return { headers: { Authorization: `Basic ${btoa(`${email}:${token}`)}` }, credentials: 'omit' };
+    } catch {
+      // btoa rejects characters outside Latin-1; the session still works.
+    }
+  }
+  return { headers: {}, credentials: 'include' };
+}
+
 async function getJson(instance: string, path: string, ctx: ConnectorContext): Promise<unknown> {
   const scheme = LOCAL_HOST.test(instance) ? 'http' : 'https';
+  const auth = jiraAuth(ctx.account?.settings.email, await ctx.credential('apiToken'));
   const res = await ctx.fetch(`${scheme}://${instance}${path}`, {
-    credentials: 'include',
-    headers: { Accept: 'application/json' },
+    credentials: auth.credentials,
+    headers: { Accept: 'application/json', ...auth.headers },
   });
   if (!res.ok) throw new JiraApiError(res.status);
   return res.json();
@@ -96,7 +115,15 @@ export const jiraCloud: TicketSource = {
   id: 'jira',
   name: 'Jira',
   hosts: ['https://*.atlassian.net/*', 'http://localhost/*', 'http://127.0.0.1/*'],
-  settings: [],
+  settings: [
+    { key: 'email', label: 'Atlassian account email', kind: 'email', help: 'Only needed together with an API token.' },
+    {
+      key: 'apiToken',
+      label: 'API token',
+      kind: 'secret',
+      help: 'Optional. Create one at id.atlassian.com under Security. Used instead of your browser session.',
+    },
+  ],
   capabilities: { api: true, dom: true, identity: true, dueDate: true, priority: true, description: true },
 
   page: {
