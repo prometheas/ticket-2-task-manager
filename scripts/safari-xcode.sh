@@ -56,8 +56,10 @@ PROJECT="$OUT/$APP/$APP.xcodeproj"
 # Newer Xcodes (27) derive the app's bundle id from --app-name and ignore --bundle-identifier for
 # the app, while the extension keeps the requested id. Xcode then refuses an appex whose id is not
 # prefixed by its parent's. Pin the app id so both read io.github.prometheas.ticket2task(.Extension).
-/usr/bin/sed -i '' 's/"PRODUCT_BUNDLE_IDENTIFIER": "io\.github\.prometheas\.Ticket-to-Task"/"PRODUCT_BUNDLE_IDENTIFIER": "io.github.prometheas.ticket2task"/' \
-  "$PROJECT/project.xcproj"
+# Xcode 27 writes project.xcproj (JSON); older Xcodes write project.pbxproj. Rewrite whichever exists.
+for pbx in "$PROJECT/project.xcproj" "$PROJECT/project.pbxproj"; do
+  [[ -f "$pbx" ]] && /usr/bin/sed -i '' 's/io\.github\.prometheas\.Ticket-to-Task/io.github.prometheas.ticket2task/g' "$pbx"
+done
 echo "Xcode project: $PROJECT"
 
 # Scan every argument, so a "--" forwarded by pnpm is harmless.
