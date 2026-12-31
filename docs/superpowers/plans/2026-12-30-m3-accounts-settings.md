@@ -28,7 +28,7 @@
 2. Forgetting an account that is a tracker default or the last-used sink: the panel still sends. Pinned in Task 4 (`account:remove` clears `prefs.lastSinkAccountId`) and the existing `pickDefaultSink` test.
 3. Replacing a secret deletes the old ref only after the account record was saved, so a failed save never leaves an account pointing at a deleted credential. Pinned in Task 4.
 4. Adding a host outside the Jira host rules (e.g. `jira.company.com`) is refused with a plain message. Pinned in Task 5 (`instanceAllowed`).
-5. An email with non-Latin1 characters makes `btoa` throw: the request falls back to the browser session rather than failing. Pinned in Task 2.
+5. An email with characters outside Latin-1 (e.g. ł) makes `btoa` throw: the request falls back to the browser session rather than failing. Pinned in Task 2.
 
 ---
 
@@ -104,7 +104,7 @@ it('uses Basic auth and omits cookies when email and token are present', async (
 it('uses the browser session without a token', ...)   // credentials 'include', no Authorization
 it('uses the browser session when the token has no email', ...)
 it('falls back to the session when the email is not Latin-1', () => {
-  expect(jiraAuth('ü@b.c', 'tok')).toEqual({ headers: {}, credentials: 'include' });
+  expect(jiraAuth('ł@b.c', 'tok')).toEqual({ headers: {}, credentials: 'include' });
 });
 ```
 
