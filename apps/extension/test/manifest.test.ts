@@ -43,4 +43,11 @@ describe('buildManifest', () => {
     expect(buildManifest({ browser: 'chrome', manifestVersion: 3 }).host_permissions).toEqual(PERMISSIONS);
     expect(MATCHES).toEqual(manifestMatches(registry.hostRules()));
   });
+
+  it('may call iCloud CalDAV but never runs there', () => {
+    const icloud = 'https://caldav.icloud.com/*';
+    expect(PERMISSIONS).toContain(icloud);
+    expect(buildManifest({ browser: 'chrome', manifestVersion: 3 }).host_permissions).toContain(icloud);
+    expect(MATCHES).not.toContain(icloud);
+  });
 });
