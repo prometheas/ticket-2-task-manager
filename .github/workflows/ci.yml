@@ -36,14 +36,17 @@ jobs:
         with:
           name: chrome-mv3
           path: apps/extension/.output/chrome-mv3
+          if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
           name: firefox-mv2
           path: apps/extension/.output/firefox-mv2
+          if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
           name: safari-mv2
           path: apps/extension/.output/safari-mv2
+          if-no-files-found: error
 
   safari:
     runs-on: macos-15
@@ -60,7 +63,11 @@ jobs:
       # Outside nix develop on purpose: the script runs Apple's tools.
       - name: Build Safari app
         run: bash scripts/safari-xcode.sh --xcodebuild
+      # upload-artifact drops exec bits; a ditto zip keeps the bundle intact.
+      - name: Zip Safari app
+        run: ditto -c -k --sequesterRsrc --keepParent "apps/safari/build/Build/Products/Debug/Ticket to Task.app" apps/safari/Ticket-to-Task.app.zip
       - uses: actions/upload-artifact@v4
         with:
           name: safari-app
-          path: apps/safari/build/Build/Products/Debug/Ticket to Task.app
+          path: apps/safari/Ticket-to-Task.app.zip
+          if-no-files-found: error
