@@ -1,6 +1,6 @@
 import type { SendResult, VerifyResult } from '../contracts/results';
 import type { Detected } from '../contracts/source';
-import type { TrackerAccount } from '../domain/account';
+import type { SinkAccount, TrackerAccount } from '../domain/account';
 import type { TaskDraft } from '../domain/task';
 import type { Ticket } from '../domain/ticket';
 
@@ -18,6 +18,16 @@ export type Msg =
   | { type: 'task:send'; ticket: Ticket; draft: TaskDraft; sinkAccountId: string }
   | { type: 'settings:open' }
   | { type: 'account:ensure'; sourceId: string; instance: string }
+  | {
+      type: 'account:secret';
+      kind: 'tracker' | 'sink';
+      accountId: string;
+      fieldKey: string;
+      value: string | null;
+    }
+  | { type: 'account:remove'; kind: 'tracker' | 'sink'; accountId: string }
+  | { type: 'account:upsert'; kind: 'tracker'; account: TrackerAccount }
+  | { type: 'account:upsert'; kind: 'sink'; account: SinkAccount }
   | { type: 'sink:verify'; sinkAccountId: string };
 
 // Distributes over a union `type`, giving a union of replies.
