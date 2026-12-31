@@ -115,8 +115,9 @@ it an `externalId`: a tracker account is keyed by source, instance and that id
 ([ADR 0005](adr/0005-account-identity-and-credential-refs.md)).
 
 The extension first calls `identify` with no account, so a browser session answers for whoever is
-signed in (Jira). If that returns `null` and a tracker account is already stored for the instance,
-it calls again with that account (GitHub, which needs its token). So `identify` must cope without
+signed in (Jira). If that returns `null` and the most recently seen account on the instance has a
+stored secret, it calls again with that account (GitHub, which needs its token), and the identity
+returned is recorded on that account. So `identify` must cope without
 an account: `ctx.account` is then absent and `ctx.credential` returns `null`. Once the account
 exists and a token is saved, the next visit identifies through it.
 

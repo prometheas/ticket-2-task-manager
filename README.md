@@ -11,12 +11,12 @@ still pending, and Apple Reminders over CalDAV has not yet been tried against a 
 What works:
 
 - A "Send to ..." pill on ticket pages, with a review panel to edit the task before sending.
-- An options page for tracker accounts (Jira, GitHub), task app accounts and task templates, with
-  multiple accounts per tracker.
+- An options page for tracker accounts (Jira, GitHub), task app accounts and task templates. Jira
+  can have several accounts.
 - Jira Cloud tickets. An optional API token is used for fetching ticket details in place of the
   browser session.
-- GitHub issues and pull requests on github.com. An optional personal access token is needed for
-  private repositories and to show who you are.
+- GitHub issues and pull requests on github.com. A personal access token is optional; you need it
+  for private repositories and to show who you are.
 - Two OmniFocus delivery channels, chosen per account: URL scheme (`omnifocus:`) and Mail Drop.
 - Two Apple Reminders delivery channels, chosen per account: a Shortcut you build (`shortcuts:`)
   and iCloud CalDAV with an app-specific password.
@@ -71,7 +71,9 @@ Before you use the CalDAV channel: an Apple app-specific password is not limited
 covers Calendar, Contacts and Mail for your whole Apple Account, and the extension stores it
 unencrypted on this device. You can revoke it at account.apple.com, under Sign-In and Security.
 Upgraded iCloud Reminders lists may not be reachable over CalDAV at all, so press "Test" first and
-use the Shortcut channel if it finds no lists.
+use the Shortcut channel if it finds no lists. Finding lists is not proof: old lists may exist but
+hold only migration placeholders, so after your first send, check that the reminder actually
+appears in the Reminders app.
 
 ### Other browsers
 
