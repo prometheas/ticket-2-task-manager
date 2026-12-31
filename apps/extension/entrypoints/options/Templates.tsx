@@ -10,7 +10,7 @@ import { parseTags } from '@/components/DraftEditor';
 import { useStorage } from '@/hooks/useStorage';
 import { SAMPLE_TICKET } from '@/utils/account-form';
 import { newId } from '@/utils/ids';
-import { templateParses } from '@/utils/page-flow';
+import { templateSavable } from '@/utils/page-flow';
 import { templates } from '@/utils/storage';
 
 export function Templates() {
@@ -18,16 +18,29 @@ export function Templates() {
   const [selectedId, setSelectedId] = useState(DEFAULT_TEMPLATE.id);
   // What was last typed. It can be ahead of storage while a section tag is half typed.
   const [edited, setEdited] = useState<TaskTemplate>();
+  // Bumped on reset so the editor remounts with the restored default.
+  const [resetCount, setResetCount] = useState(0);
   // The inputs take their first value only, so wait for storage.
   if (!list) return null;
   const selected = list.find((t) => t.id === selectedId) ?? list[0] ?? DEFAULT_TEMPLATE;
 
   const shown = edited?.id === selected.id ? edited : selected;
+  const savable = templateSavable(shown);
+  const showReset =
+    selected.id === DEFAULT_TEMPLATE.id && !sameContent(selected, DEFAULT_TEMPLATE);
 
   function change(next: TaskTemplate) {
     setEdited(next);
     // A stored template must parse: open tabs build drafts from it at once.
-    if (templateParses(next)) void setList((list ?? []).map((t) => (t.id === next.id ? next : t)));
+    if (templateSavable(next).ok) {
+      void setList((list ?? []).map((t) => (t.id === next.id ? next : t)));
+    }
+  }
+
+  async function resetToDefault() {
+    await setList((list ?? []).map((t) => (t.id === DEFAULT_TEMPLATE.id ? DEFAULT_TEMPLATE : t)));
+    setEdited(undefined);
+    setResetCount((n) => n + 1);
   }
 
   async function duplicate() {
@@ -72,7 +85,17 @@ export function Templates() {
         )}
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
-        <Editor key={selected.id} template={shown} onChange={change} />
+        <div className="stack-sm">
+          <Editor key={`${selected.id}:${resetCount}`} template={shown} onChange={change} />
+          <p className="small muted">
+            {savable.ok ? 'Saved' : `Not saved: ${savable.reason}`}
+          </p>
+          {showReset && (
+            <button className="btn btn-sm" onClick={resetToDefault}>
+              Reset to default
+            </button>
+          )}
+        </div>
         <div className="stack-sm">
           <h3>Preview with a sample ticket</h3>
           <Preview template={shown} />
@@ -90,6 +113,18 @@ export function Templates() {
         </div>
       </div>
     </div>
+  );
+}
+
+function sameContent(a: TaskTemplate, b: TaskTemplate): boolean {
+  return (
+    a.name === b.name &&
+    a.title === b.title &&
+    a.note === b.note &&
+    a.carryDueDate === b.carryDueDate &&
+    a.carryPriority === b.carryPriority &&
+    a.tags.length === b.tags.length &&
+    a.tags.every((tag, i) => tag === b.tags[i])
   );
 }
 

@@ -47,6 +47,15 @@ export function templateParses(template: TaskTemplate): boolean {
   }
 }
 
+/** Why a template may not be stored yet, or `ok` when it may. The name is checked first. */
+export function templateSavable(
+  template: TaskTemplate,
+): { ok: true } | { ok: false; reason: string } {
+  if (template.name.trim() === '') return { ok: false, reason: 'Name is empty.' };
+  if (!templateParses(template)) return { ok: false, reason: 'Template does not parse.' };
+  return { ok: true };
+}
+
 /** `buildDraft`, falling back to the default template when a stored one does not parse. */
 export function safeBuildDraft(
   ticket: Ticket,
