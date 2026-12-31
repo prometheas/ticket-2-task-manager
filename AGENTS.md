@@ -49,6 +49,15 @@ System-level dependencies live in `flake.nix` and nowhere else. Do not assume
   `pnpm add`, never in the flake.
 - The pnpm version is pinned by `packageManager` in the root `package.json`;
   nixpkgs' pnpm self-switches to it. Bump both together only on purpose.
+- pnpm 12 reads its settings from `pnpm-workspace.yaml` (`autoInstallPeers`,
+  `allowBuilds`, ...), not from `package.json#pnpm` or `.npmrc`; there is no
+  `.npmrc`.
+- Dependency policy: stay on current majors (as of 2026-12-31: Node 26, pnpm 12,
+  TypeScript 7, WXT 0.21, Vite 8, Vitest 5, React 19). Check with
+  `pnpm outdated -r`; upgrade with `pnpm update -r --latest '!@playwright/test'`.
+  `@playwright/test` is pinned to the nixpkgs `playwright-driver` version and
+  moves only when the flake's nixpkgs does. WXT 0.21 treats `vite` and
+  `typescript` as peer dependencies, so the extension declares them itself.
 - Playwright: the shell exports `PLAYWRIGHT_BROWSERS_PATH` pointing at
   nix-provided browsers and `PLAYWRIGHT_NIX_VERSION`. When adding the npm
   `playwright` package, pin it to that version or the browsers will not match.
@@ -62,7 +71,7 @@ System-level dependencies live in `flake.nix` and nowhere else. Do not assume
 
 ```
 flake.nix, .envrc         system toolchain (see above)
-pnpm-workspace.yaml       workspaces: packages/*, apps/*
+pnpm-workspace.yaml       workspaces: packages/*, apps/*; pnpm settings
 packages/core             domain, contracts, template engine, registry, engine;
                           testing/ is the contract kit, exported as @t2tm/core/testing
 packages/providers        sources: jira; sinks: omnifocus

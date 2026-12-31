@@ -3,17 +3,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeBrowser } from 'wxt/testing/fake-browser';
 import { BackgroundError, isExtensionSender, onMessage, sendToBackground } from '../utils/messaging';
 
-// fake-browser's sendMessage passes no sendResponse and resolves with the listener's return
-// value, so deliver the way a real browser does: the reply arrives through sendResponse.
-function deliver(msg: unknown): Promise<unknown> {
-  // The typings omit sendResponse, though trigger forwards every argument to the listeners.
-  const event = fakeBrowser.runtime.onMessage as unknown as {
-    trigger(...args: unknown[]): Promise<unknown>;
-  };
-  return new Promise((resolve) => {
-    void event.trigger(msg, {}, resolve);
-  });
-}
+// fake-browser 2 (WXT 0.21) delivers sendMessage like a real browser: the listener's reply
+// arrives through sendResponse and becomes the sendMessage result.
+const deliver = (msg: Msg) => fakeBrowser.runtime.sendMessage(msg);
 
 const settingsOpen: Msg = { type: 'settings:open' };
 
@@ -39,16 +31,15 @@ describe('messaging', () => {
     await expect(deliver(settingsOpen)).resolves.toMatchObject({ message: 'nope' });
   });
 
-  it('keeps the reply channel open by returning true', async () => {
+  it('delivers the async reply through sendResponse', async () => {
     onMessage(async () => ({ ok: true }));
 
-    await expect(fakeBrowser.runtime.sendMessage(settingsOpen)).resolves.toBe(true);
+    await expect(deliver(settingsOpen)).resolves.toEqual({ ok: true });
   });
 
   it('resolves sendToBackground with the handler result', async () => {
     const handler = vi.fn(async () => ({ ok: true }));
     onMessage(handler);
-    vi.spyOn(fakeBrowser.runtime, 'sendMessage').mockImplementation(deliver);
 
     await expect(sendToBackground(settingsOpen)).resolves.toEqual({ ok: true });
     expect(handler).toHaveBeenCalledWith(settingsOpen, {});

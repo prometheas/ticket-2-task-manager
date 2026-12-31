@@ -15,8 +15,8 @@
       devShells = forAll (pkgs: {
         default = pkgs.mkShell {
           packages = [
-            pkgs.nodejs_22          # runtime for pnpm, WXT, scripts/demo-server.mjs
-            pkgs.pnpm               # pnpm 10 self-switches to package.json "packageManager"
+            pkgs.nodejs_26          # current LTS; runtime for pnpm, WXT, scripts/demo-server.mjs
+            pkgs.pnpm               # pnpm 12 self-switches to package.json "packageManager"
             pkgs.git
             pkgs.gh                 # GitHub CLI: issues, PRs, HTTPS credential helper
             pkgs.playwright-driver.browsers  # Chromium for extension smoke tests
