@@ -8,7 +8,7 @@ settings (issue 11, PR 12).
 Make "runs in Chrome, Firefox and Safari" a property of every commit rather than a promise. One
 commit yields three installable builds, CI proves it, and a short checklist tells a person how to
 load and smoke each one by hand. Signing and store accounts wait for M8 alpha: the user decided
-2026-12-31 to ship builds without signing accounts for now (roadmap open decision 7).
+2026-12-31 to ship builds without signing accounts for now (roadmap decision 7, settled by this milestone).
 
 ## Goals
 
