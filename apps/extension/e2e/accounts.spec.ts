@@ -37,8 +37,8 @@ const card = (instance: string) =>
   cards().filter({ has: page.getByText(instance, { exact: true }) });
 
 test('two demo sites become two Jira accounts', async () => {
-  // Both tickets stay open: a content script asks for its account after the pill is up,
-  // and leaving the page too soon would drop that request.
+  // The pill renders only after `account:ensure` resolved, so once both pills are up
+  // both accounts are stored.
   const other = await context.newPage();
   const settings = await context.newPage();
   try {

@@ -63,6 +63,9 @@ describe('defineHandler', () => {
   it('maps message types to reply types', () => {
     expectTypeOf<Reply<{ type: 'task:send' }>>().toEqualTypeOf<SendResult>();
     expectTypeOf<Reply<{ type: 'settings:open' }>>().toEqualTypeOf<{ ok: true }>();
+    expectTypeOf<Reply<{ type: 'account:secret' }>>().toEqualTypeOf<{ ok: true }>();
+    expectTypeOf<Reply<{ type: 'account:remove' }>>().toEqualTypeOf<{ ok: true }>();
+    expectTypeOf<Reply<{ type: 'account:upsert' }>>().toEqualTypeOf<{ ok: true }>();
     expectTypeOf<Reply<{ type: 'sink:verify' } | { type: 'settings:open' }>>().toEqualTypeOf<
       VerifyResult | { ok: true }
     >();

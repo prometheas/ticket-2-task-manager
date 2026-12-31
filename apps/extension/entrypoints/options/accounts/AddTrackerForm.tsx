@@ -24,7 +24,7 @@ export function AddTrackerForm({ notify }: { notify: Notify }) {
     e.preventDefault();
     const instance = normalizeInstance(host);
     if (!instance) return notify({ text: 'Enter a site address.', kind: 'error' });
-    if (!instanceAllowed(instance, registry.hostRules())) {
+    if (!instanceAllowed(instance, registry.source(sourceId).hosts)) {
       return notify({
         text: 'Only Atlassian Cloud sites (*.atlassian.net) are supported for now.',
         kind: 'error',

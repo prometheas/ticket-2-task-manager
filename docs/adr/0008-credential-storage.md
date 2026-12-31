@@ -10,10 +10,12 @@ M3 stores the first secret, an optional Jira API token, and later providers will
 too. ADR 0005 keeps secrets out of account records but left the persistent store open.
 
 `storage.sync` would copy secrets off the device to the user's other synced browsers. Chrome's
-`storage` documentation says its storage areas are not encrypted and should not hold confidential
-data, and Chrome Sync uses a passphrase only if the user sets one. Encryption at rest is left out
-for now: without asking the user for a passphrase, any key the extension held would sit in the
-same profile. Revisit if a browser keystore API appears.
+`chrome.storage` documentation (developer.chrome.com/docs/extensions/reference/api/storage) warns
+that storage areas are not encrypted and should not hold confidential data; Chrome Sync encrypts
+with a passphrase only when the user sets one. Encryption at rest is left out for now: without
+asking the user for a passphrase, any key the extension held would sit in the same profile.
+Revisit if a browser keystore API appears.
+
 Scope is Jira Cloud only (ruled 2026-12-30), which an API token or the
 browser session covers, so there is no OAuth.
 
