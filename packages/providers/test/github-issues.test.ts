@@ -25,6 +25,10 @@ describe('githubIssues.page.detect', () => {
     });
   });
 
+  it('accepts a trailing slash', () => {
+    expect(detect('https://github.com/octo/demo/issues/7/')).toEqual(detected);
+  });
+
   it('detects another host only when it is a known instance', () => {
     const url = 'https://git.corp.example/octo/demo/issues/7';
     expect(detect(url, ['git.corp.example'])).toEqual({ instance: 'git.corp.example', key: 'octo/demo#7', url });
@@ -56,6 +60,7 @@ describe('githubIssues.page.detect', () => {
   it.each([
     'https://github.com/octo/demo/issues',
     'https://github.com/octo/demo/issues/new',
+    'https://github.com/octo/demo/issues/7abc',
     'not a url',
   ])('ignores %s', (url) => {
     expect(detect(url)).toBeNull();

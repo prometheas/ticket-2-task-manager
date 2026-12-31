@@ -24,6 +24,14 @@ export class UntrustedHostError extends Error {
   }
 }
 
+/** For a configured server that is neither https nor local; the message leaves its address out. */
+export class InsecureServerError extends Error {
+  constructor() {
+    super('The CalDAV server must use https, so the password was not sent.');
+    this.name = 'InsecureServerError';
+  }
+}
+
 const PRINCIPAL_PROP = '<d:current-user-principal/>';
 const HOME_PROP = '<c:calendar-home-set/>';
 const LIST_PROPS = '<d:displayname/><c:supported-calendar-component-set/>';
@@ -97,15 +105,25 @@ function isTrusted(url: string, server: string): boolean {
   );
 }
 
-/** `credentials: 'omit'` leaves out cookies and keeps a 401 from opening the browser's sign-in dialog. */
+/** Basic auth is clear text without https; only the local demo server may do without. */
+function isSecure(server: string): boolean {
+  const { protocol, hostname } = new URL(server);
+  return protocol === 'https:' || hostname === 'localhost' || hostname === '127.0.0.1';
+}
+
+/**
+ * `credentials: 'omit'` leaves out cookies and keeps a 401 from opening the browser's sign-in dialog.
+ * `redirect: 'error'` because a followed redirect would skip `isTrusted` and could resend the task.
+ */
 async function request(
   url: string,
   server: string,
   init: RequestInit & { method: string },
   fetch: Fetch,
 ): Promise<Response> {
+  if (!isSecure(server)) throw new InsecureServerError();
   if (!isTrusted(url, server)) throw new UntrustedHostError();
-  const res = await fetch(url, { ...init, credentials: 'omit' });
+  const res = await fetch(url, { ...init, credentials: 'omit', redirect: 'error' });
   if (!res.ok) throw new CalDavError(res.status, init.method);
   return res;
 }

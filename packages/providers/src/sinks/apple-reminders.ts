@@ -1,5 +1,13 @@
 import type { SendResult, SinkAccount, SinkContext, TaskDraft, TaskSink, VerifyResult } from '@t2tm/core';
-import { basicAuth, CalDavError, type CalDavList, discover, putTodo, UntrustedHostError } from './caldav';
+import {
+  basicAuth,
+  CalDavError,
+  type CalDavList,
+  discover,
+  InsecureServerError,
+  putTodo,
+  UntrustedHostError,
+} from './caldav';
 import { qs } from './url-scheme';
 import { vtodo } from './vtodo';
 
@@ -7,6 +15,7 @@ export const DEFAULT_SHORTCUT = 'Add Reminder from Ticket';
 export const DEFAULT_SERVER = 'https://caldav.icloud.com';
 
 const REJECTED = 'Apple Account or app-specific password rejected.';
+const LIST_REFUSED = 'Reminders refused the new item in that list (403). Try another list.';
 const UNEXPECTED = 'The CalDAV server could not be reached or gave an unexpected answer.';
 const NO_LISTS =
   'Signed in, but no reminder lists are reachable over CalDAV. Upgraded iCloud Reminders may not be exposed; use the Shortcut channel.';
@@ -52,7 +61,9 @@ export function reminderPayload(draft: TaskDraft, defaultList?: string): Reminde
 
 /** Other errors keep their text out: a network error may quote the request. */
 function toFailure(error: unknown): Failure {
-  if (error instanceof UntrustedHostError) return failure(error.message);
+  if (error instanceof UntrustedHostError || error instanceof InsecureServerError) {
+    return failure(error.message);
+  }
   if (!(error instanceof CalDavError)) return failure(UNEXPECTED, true);
   if (error.status === 401 || error.status === 403) return failure(REJECTED);
   return failure(error.message, true);
@@ -93,6 +104,8 @@ async function sendOverCalDav(draft: TaskDraft, account: SinkAccount, ctx: SinkC
     const body = vtodo(draft, { uid, now: new Date() });
     await putTodo(`${collection}${uid}.ics`, server, auth, body, ctx.fetch);
   } catch (error) {
+    // Discovery just accepted the password, so this is about the list, which may be read-only.
+    if (error instanceof CalDavError && error.status === 403) return failure(LIST_REFUSED);
     return toFailure(error);
   }
   return { kind: 'created', id: uid };
@@ -136,7 +149,7 @@ export const appleReminders: TaskSink = {
       key: 'list',
       label: 'Default list',
       kind: 'text',
-      help: 'Optional. Used when the task names no list.',
+      help: 'Optional. Only for iCloud CalDAV delivery, when the task names no list. The Shortcut recipe files into the list picked inside the Shortcut.',
     },
     {
       key: 'server',

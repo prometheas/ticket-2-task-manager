@@ -1,6 +1,6 @@
 import type { ConnectorContext, Detected, Identity, Ticket, TicketSource } from '@t2tm/core';
 
-const ISSUE_PATH = /^\/([^/]+)\/([^/]+)\/(issues|pull)\/(\d+)/;
+const ISSUE_PATH = /^\/([^/]+)\/([^/]+)\/(issues|pull)\/(\d+)(?=\/|$)/;
 const ISSUE_KEY = /^([^/]+)\/([^/#]+)#(\d+)$/;
 /** github.com paths whose first segment is not an account. */
 const RESERVED_OWNERS = new Set([

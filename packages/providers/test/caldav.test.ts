@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { basicAuth, CalDavError, discover, parseHrefs, parseLists, putTodo, UntrustedHostError } from '../src/sinks/caldav';
+import {
+  basicAuth,
+  CalDavError,
+  discover,
+  InsecureServerError,
+  parseHrefs,
+  parseLists,
+  putTodo,
+  UntrustedHostError,
+} from '../src/sinks/caldav';
 import { caldavServer, listsXml } from './caldav-fixtures';
 
 const BASE = 'https://caldav.icloud.com/';
@@ -85,6 +94,7 @@ describe('discover', () => {
       ['https://p01-caldav.icloud.com/123/calendars/', 'PROPFIND', '1', AUTH],
     ]);
     for (const { headers } of calls) expect(headers.get('Content-Type')).toBe('text/xml; charset=utf-8');
+    expect(calls.map((call) => call.redirect)).toEqual(['error', 'error', 'error']);
   });
 
   it('starts below a server path, with or without its trailing slash', async () => {
@@ -136,7 +146,27 @@ describe('the hosts that get the password', () => {
     expect(calls).toHaveLength(1);
   });
 
-  it('include the configured server itself, whatever it is', async () => {
+  it.each(['http://caldav.example/', 'http://caldav.icloud.com', 'http://localhost.evil.test/'])(
+    'never include %s, which would get it in clear text',
+    async (server) => {
+      const refused = { name: 'InsecureServerError', message: new InsecureServerError().message };
+      const { fetch, calls } = caldavServer();
+      await expect(discover(server, AUTH, fetch)).rejects.toMatchObject(refused);
+      await expect(putTodo(new URL('/1/a.ics', server).href, server, AUTH, '', fetch)).rejects.toMatchObject(refused);
+      expect(calls).toEqual([]);
+    },
+  );
+
+  it.each(['http://localhost:4173/caldav/', 'http://127.0.0.1:4173/caldav/', 'https://caldav.example/'])(
+    'include the configured server %s',
+    async (server) => {
+      const { fetch, calls } = caldavServer();
+      await putTodo(`${server}a.ics`, server, AUTH, '', fetch);
+      expect(calls).toHaveLength(1);
+    },
+  );
+
+  it('include a local server through all of discovery', async () => {
     const { fetch, calls } = caldavServer({ home: '/123/calendars/' });
     await expect(discover('http://localhost:4173', AUTH, fetch)).resolves.toHaveLength(2);
     expect(calls).toHaveLength(3);
@@ -150,7 +180,7 @@ describe('putTodo', () => {
     const { fetch, calls } = caldavServer({ putStatus });
     await expect(putTodo(href, BASE, AUTH, 'BEGIN:VCALENDAR', fetch)).resolves.toBeUndefined();
     expect(calls).toHaveLength(1);
-    expect(calls[0]).toMatchObject({ url: href, method: 'PUT', body: 'BEGIN:VCALENDAR' });
+    expect(calls[0]).toMatchObject({ url: href, method: 'PUT', body: 'BEGIN:VCALENDAR', redirect: 'error' });
     expect(Object.fromEntries(calls[0]!.headers)).toEqual({
       authorization: AUTH,
       'content-type': 'text/calendar; charset=utf-8',

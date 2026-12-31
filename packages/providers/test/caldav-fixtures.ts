@@ -37,6 +37,7 @@ export interface Call {
   method: string;
   headers: Headers;
   body: string;
+  redirect?: RequestRedirect;
 }
 
 /** Serves discovery and accepts PUT. `calls` records every request in order. */
@@ -51,7 +52,13 @@ export function caldavServer({
   const fetch = vi.fn<typeof globalThis.fetch>(async (input, init) => {
     const url = String(input);
     const method = init?.method ?? 'GET';
-    calls.push({ url, method, headers: new Headers(init?.headers), body: String(init?.body ?? '') });
+    calls.push({
+      url,
+      method,
+      headers: new Headers(init?.headers),
+      body: String(init?.body ?? ''),
+      redirect: init?.redirect,
+    });
     if (method === 'PUT') return new Response(null, { status: putStatus });
     if (discoveryStatus !== 207) return new Response('', { status: discoveryStatus });
     const { pathname } = new URL(url);

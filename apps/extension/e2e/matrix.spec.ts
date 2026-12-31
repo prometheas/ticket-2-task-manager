@@ -1,8 +1,9 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { launch, optionsUrl } from './fixtures';
 
-// The second of each provider kind: a GitHub issue page to Apple Reminders over CalDAV.
+// Both trackers to Apple Reminders over CalDAV. The demo gives both tickets the same title.
 const ISSUE = '/octo/demo/issues/7';
+const TICKET = '/browse/DEMO-42';
 const TITLE = 'Checkout button unresponsive on iOS Safari';
 const EMAIL = 'demo@example.com';
 const PASSWORD = 'app-pass-1234';
@@ -64,18 +65,33 @@ test('a Reminders account on CalDAV finds the reminder lists', async () => {
   );
 });
 
-test('a GitHub issue is sent to Reminders', async () => {
-  await page.goto(ISSUE);
-  await panel().getByRole('button', { name: /Send to Apple Reminders/ }).click();
-  await expect(panel().getByText('Created in Apple Reminders.', { exact: true })).toBeVisible();
-
+/** What the demo server stored in the Reminders list, oldest first, with folded lines joined. */
+async function storedReminders(): Promise<string[]> {
   const listing = await page.request.get('/caldav/home/reminders/', {
     headers: { Authorization: `Basic ${btoa(`${EMAIL}:${PASSWORD}`)}` },
   });
   const { items } = (await listing.json()) as { items: { body: string }[] };
-  expect(items).toHaveLength(1);
-  // Long iCalendar lines are folded.
-  const body = items[0]!.body.replaceAll('\r\n ', '');
-  expect(body).toContain(`SUMMARY:octo/demo#7: ${TITLE}\r\n`);
-  expect(body).toContain(`URL:http://localhost:4173${ISSUE}\r\n`);
+  return items.map(({ body }) => body.replaceAll('\r\n ', ''));
+}
+
+async function sendToReminders(path: string) {
+  await page.goto(path);
+  await panel().getByRole('button', { name: /Send to Apple Reminders/ }).click();
+  await expect(panel().getByText('Created in Apple Reminders.', { exact: true })).toBeVisible();
+}
+
+test('a GitHub issue is sent to Reminders', async () => {
+  await sendToReminders(ISSUE);
+  const stored = await storedReminders();
+  expect(stored).toHaveLength(1);
+  expect(stored[0]).toContain(`SUMMARY:octo/demo#7: ${TITLE}\r\n`);
+  expect(stored[0]).toContain(`URL:http://localhost:4173${ISSUE}\r\n`);
+});
+
+test('a Jira ticket is sent to the same Reminders account', async () => {
+  await sendToReminders(TICKET);
+  const stored = await storedReminders();
+  expect(stored).toHaveLength(2);
+  expect(stored[1]).toContain(`SUMMARY:DEMO-42: ${TITLE}\r\n`);
+  expect(stored[1]).toContain(`URL:http://localhost:4173${TICKET}\r\n`);
 });

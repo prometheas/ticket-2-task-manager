@@ -47,7 +47,7 @@ export function AddTrackerForm({ notify }: { notify: Notify }) {
     setBusy(false);
     if (!reply) return;
     const { label, identity } = reply.account;
-    notify({ text: identity ? `Added ${label}` : `Added ${label}. Not signed in there yet.` });
+    notify({ text: identity ? `Added ${label}` : `Added ${label}. Identity not known yet.` });
     if (form.current === submitted) open(null);
   }
 

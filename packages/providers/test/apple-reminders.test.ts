@@ -55,6 +55,12 @@ describe('apple reminders settings', () => {
     expect(appleReminders.settings[0]!.options!.map((option) => option.value)).toEqual(['shortcut', 'caldav']);
   });
 
+  it('says which channel the default list is for', () => {
+    const { help } = appleReminders.settings.find((field) => field.key === 'list')!;
+    expect(help).toContain('Only for iCloud CalDAV delivery');
+    expect(help).toContain('the list picked inside the Shortcut');
+  });
+
   it('says what the password reaches, how it is stored and where to revoke it', () => {
     const { help } = appleReminders.settings.find((field) => field.key === 'appPassword')!;
     for (const fact of ['Calendar, Contacts and Mail', 'unencrypted', 'account.apple.com', 'Sign-In and Security']) {
@@ -174,12 +180,31 @@ describe('apple reminders send over CalDAV', () => {
     ['discovery 401', { discoveryStatus: 401 }, REJECTED, false],
     ['discovery 403', { discoveryStatus: 403 }, REJECTED, false],
     ['PUT 401', { putStatus: 401 }, REJECTED, false],
+    [
+      'PUT 403',
+      { putStatus: 403 },
+      'Reminders refused the new item in that list (403). Try another list.',
+      false,
+    ],
     ['discovery 503', { discoveryStatus: 503 }, 'CalDAV PROPFIND failed with status 503.', true],
     ['PUT 507', { putStatus: 507 }, 'CalDAV PUT failed with status 507.', true],
   ])('maps %s to an error', async (_, options, message, retryable) => {
     const { fetch } = caldavServer(options);
     const result = await deliver(appleReminders, draft, caldavAccount, context(fetch));
     expect(result).toEqual({ kind: 'error', retryable, message });
+  });
+
+  it('refuses a server without https before any request, in send and verify', async () => {
+    const { fetch, calls } = caldavServer();
+    const a = account({ ...caldavAccount.settings, server: 'http://caldav.example/' });
+    const message = 'The CalDAV server must use https, so the password was not sent.';
+    await expect(deliver(appleReminders, draft, a, context(fetch))).resolves.toEqual({
+      kind: 'error',
+      retryable: false,
+      message,
+    });
+    await expect(appleReminders.verify!(a, context(fetch))).resolves.toEqual({ ok: false, message });
+    expect(calls).toEqual([]);
   });
 
   it('refuses to send to a list on a foreign host', async () => {
