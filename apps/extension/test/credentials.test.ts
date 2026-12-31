@@ -29,6 +29,20 @@ describe('LocalCredentialStore', () => {
   });
 });
 
+describe('LocalCredentialStore hardening', () => {
+  beforeEach(() => fakeBrowser.reset());
+
+  it('keeps both values of concurrent sets', async () => {
+    const store = new LocalCredentialStore();
+    const [a, b] = await Promise.all([store.set('a'), store.set('b')]);
+    expect(await credentials.getValue()).toEqual({ [a]: 'a', [b]: 'b' });
+  });
+
+  it('reads null for an inherited property name', async () => {
+    expect(await new LocalCredentialStore().get('__proto__' as CredentialRef)).toBeNull();
+  });
+});
+
 describe('credentialResolver', () => {
   beforeEach(() => fakeBrowser.reset());
 
