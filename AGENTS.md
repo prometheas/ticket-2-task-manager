@@ -21,9 +21,9 @@ Design rules that outrank convenience:
   `storage` and `i18n`; `send` and `verify` run only in the background, through
   the `defineHandler` handler over core's `Msg` union. Pure calls such as
   `delivery(account)` may run anywhere.
-- Secrets change only through the `account:secret` message; account lists and
-  credentials are written only in the background, serialized by its lock. The
-  options page sends `account:upsert` / `account:secret` / `account:remove` /
+- Secrets are set or cleared only through `account:secret` (and deleted by
+  `account:remove`); account lists and credentials are written only in the
+  background, serialized by its lock. The options page sends `account:upsert` / `account:secret` / `account:remove` /
   `account:ensure`.
 - Many accounts per tracker. A tracker account is keyed by (source id,
   instance host, identity external id). Never assume one Jira or one GitHub.
@@ -66,7 +66,7 @@ packages/providers        sources: jira; sinks: omnifocus
 apps/extension            the WXT browser extension
   entrypoints/            background.ts, ticket.content/ (pill, panel), options/
   entrypoints/options/accounts/  account cards, add forms, default fields
-  utils/                  handlers, messaging, storage, credentials, lock, manifest
+  utils/                  handlers, account-handlers, messaging, storage, credentials, lock, manifest
   components/             shared React components (panel, options); SecretField
   hooks/                  React hooks shared by the panel and options page
   assets/                 shared stylesheet

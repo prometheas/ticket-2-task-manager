@@ -110,7 +110,7 @@ function toTicket({ fields }: JiraIssue): Partial<Ticket> {
   };
 }
 
-/** Jira Cloud. Also works for self-hosted Jira when the host is added as a custom instance. */
+/** Jira Cloud only; custom hosts are not supported yet (ROADMAP M6). */
 export const jiraCloud: TicketSource = {
   id: 'jira',
   name: 'Jira',

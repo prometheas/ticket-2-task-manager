@@ -81,7 +81,7 @@ Settled during the spike (branch `spike/3-ux-prototype`, see `docs/SPIKE-NOTES.m
 
 Still open:
 
-6. Jira auth model for Server/DC (session vs API token vs OAuth). Cloud works on session cookies.
+6. Jira auth model for Server/DC (session vs API token vs OAuth). Cloud works on session cookies. Cloud only for now; decide with M6.
 7. Safari: pay for the Apple Developer program now or defer to M4.
 8. Telemetry stance (default none).
 9. Credential encryption at rest. M3 ships plain `storage.local` (ADR 0008); revisit if a browser keystore API appears.

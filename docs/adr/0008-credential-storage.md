@@ -9,10 +9,12 @@ Accepted, 2026-12-30
 M3 stores the first secret, an optional Jira API token, and later providers will need tokens
 too. ADR 0005 keeps secrets out of account records but left the persistent store open.
 
-`storage.sync` would replicate secrets to every signed-in browser, and Chrome sync does not
-encrypt extension data end to end by default. Encryption at rest is left out for now: the
-extension could hold no key that the same browser profile could not read. Revisit if a browser
-keystore API appears. Scope is Jira Cloud only (ruled 2026-12-30), which an API token or the
+`storage.sync` would copy secrets off the device to the user's other synced browsers. Chrome's
+`storage` documentation says its storage areas are not encrypted and should not hold confidential
+data, and Chrome Sync uses a passphrase only if the user sets one. Encryption at rest is left out
+for now: without asking the user for a passphrase, any key the extension held would sit in the
+same profile. Revisit if a browser keystore API appears.
+Scope is Jira Cloud only (ruled 2026-12-30), which an API token or the
 browser session covers, so there is no OAuth.
 
 ## Decision
@@ -21,8 +23,8 @@ browser session covers, so there is no OAuth.
 - Account records hold opaque `cred_<uuid>` references. Values are never stored beside the
   records, nor in `sync`.
 - Only the background reads them; providers get one through `ctx.credential(fieldKey)`.
-- They are written only through the `account:secret` message, under the background lock.
-- Removing an account deletes its credentials.
+- Values are set and cleared only through `account:secret`; `account:remove` deletes them. Both
+  run under the background lock.
 - The options UI is write-only: it shows Set or Not set and offers Set, Replace and Clear.
 
 ## Consequences
