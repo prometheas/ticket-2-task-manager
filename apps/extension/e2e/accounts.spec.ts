@@ -40,21 +40,24 @@ test('two demo sites become two Jira accounts', async () => {
   // Both tickets stay open: a content script asks for its account after the pill is up,
   // and leaving the page too soon would drop that request.
   const other = await context.newPage();
-  for (const [tab, url] of [
-    [page, '/browse/DEMO-42'],
-    [other, `http://${SECOND}/browse/DEMO-42`],
-  ] as const) {
-    await tab.goto(url);
-    await expect(tab.locator('t2t-panel').getByRole('button', { name: /DEMO-42/ })).toBeVisible();
-  }
-
   const settings = await context.newPage();
-  await settings.goto(options);
-  await expect(settings.locator('.badge.mono')).toHaveCount(2);
-  await expect(settings.getByText(FIRST, { exact: true })).toBeVisible();
-  await expect(settings.getByText(SECOND, { exact: true })).toBeVisible();
-  await settings.close();
-  await other.close();
+  try {
+    for (const [tab, url] of [
+      [page, '/browse/DEMO-42'],
+      [other, `http://${SECOND}/browse/DEMO-42`],
+    ] as const) {
+      await tab.goto(url);
+      await expect(tab.locator('t2t-panel').getByRole('button', { name: /DEMO-42/ })).toBeVisible();
+    }
+
+    await settings.goto(options);
+    await expect(settings.locator('.badge.mono')).toHaveCount(2);
+    await expect(settings.getByText(FIRST, { exact: true })).toBeVisible();
+    await expect(settings.getByText(SECOND, { exact: true })).toBeVisible();
+  } finally {
+    await settings.close();
+    await other.close();
+  }
 });
 
 test('forget removes an account', async () => {
@@ -99,7 +102,7 @@ test('an API token is stored as a secret', async () => {
   const badge = account.locator('.badge:not(.mono)');
   await expect(badge).toHaveText('Set');
   await expect(page.locator('input[type="password"]')).toHaveCount(0);
-  await expect(page.locator('body')).not.toContainText(TOKEN);
+  expect(await page.content()).not.toContain(TOKEN);
 
   // Stored, not just shown as stored, and a fresh page never gets the value back.
   await page.reload();
