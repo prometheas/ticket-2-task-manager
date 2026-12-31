@@ -246,6 +246,24 @@ describe('apple reminders send over CalDAV', () => {
   });
 });
 
+it('answers with a result when the password cannot be read', async () => {
+  const { fetch, calls } = caldavServer();
+  const ctx: SinkContext = {
+    fetch,
+    credential: async () => {
+      throw new Error('storage unavailable');
+    },
+  };
+  const message = `${caldavAccount.label}: could not read the saved App-specific password.`;
+  await expect(deliver(appleReminders, draft, caldavAccount, ctx)).resolves.toEqual({
+    kind: 'error',
+    retryable: true,
+    message,
+  });
+  await expect(appleReminders.verify!(caldavAccount, ctx)).resolves.toEqual({ ok: false, message });
+  expect(calls).toEqual([]);
+});
+
 describe('apple reminders verify over CalDAV', () => {
   const verify = (options?: Parameters<typeof caldavServer>[0]) =>
     appleReminders.verify!(caldavAccount, context(caldavServer(options).fetch));

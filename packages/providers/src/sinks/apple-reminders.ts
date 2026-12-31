@@ -76,7 +76,11 @@ async function connect(
 ): Promise<Failure | { kind: 'connected'; server: string; auth: string; lists: CalDavList[] }> {
   const appleId = account.settings.appleId?.trim();
   if (!appleId) return failure(`${account.label} has no Apple Account email.`);
-  const password = await ctx.credential('appPassword');
+  // A storage failure is reported, not thrown: send and verify always answer with a result.
+  const password = await ctx.credential('appPassword').catch(() => undefined);
+  if (password === undefined) {
+    return failure(`${account.label}: could not read the saved App-specific password.`, true);
+  }
   if (!password) return failure(`${account.label} is missing its App-specific password.`);
 
   const server = account.settings.server?.trim() || DEFAULT_SERVER;
