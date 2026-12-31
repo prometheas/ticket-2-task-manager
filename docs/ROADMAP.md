@@ -42,9 +42,11 @@ Goals: TypeScript; Chrome, Firefox, Safari; provider-neutral interfaces; many ti
 - Deliverable: three installable builds from one commit, without Developer ID or store signing. (built 2026-12-31; hand smoke on Firefox and Safari pending)
 
 ### M5. Second provider on each side (proves neutrality)
-- Second tracker: GitHub Issues or Linear (pick by your real use). Second task app: Things 3 (URL scheme), Todoist (REST), or Reminders is out (no web API).
-- Rule: adding a provider touches only `packages/providers/<name>` plus a registry entry. If core changes, the contract was wrong; fix the contract.
-- Deliverable: 2x2 matrix working, provider authoring guide in docs.
+- Second tracker: GitHub Issues (`sources/github-issues.ts`): issue and pull request pages on github.com, optional fine-grained token.
+- Second task app: Apple Reminders (`sinks/apple-reminders.ts`), with a Shortcuts bridge channel and an iCloud CalDAV channel.
+- Rule: adding a provider touches only `packages/providers/<name>` plus a registry entry. If core changes, the contract was wrong; fix the contract. It did once: `TaskSink.hosts` lets api sinks declare the origins they call (ADR 0010).
+- Demo server fakes GitHub and CalDAV (`scripts/demo/`), so the 2x2 matrix runs in e2e and by hand.
+- Deliverable: 2x2 matrix working, provider authoring guide in `docs/PROVIDERS.md`. (built 2026-12-31; hand smoke and the real iCloud test pending)
 
 ### M6. UX hardening
 - Detection beyond detail page: boards, quick-view overlays, list pages (MutationObserver, SPA route changes). Was the predecessor's known limitation.
@@ -78,7 +80,7 @@ Settled (1 to 5 during the spike, branch `spike/3-ux-prototype`, see `docs/SPIKE
 2. **UI layer: React** (2026-12-22). Shared components across content script, popup and options worked; revisit only if bundle size bites.
 3. **Repo shape: pnpm monorepo** (2026-12-22). `packages/core`, `packages/providers`, `apps/extension`.
 4. **First pair: Jira Cloud + OmniFocus via URL scheme** (2026-12-29). Mail Drop stays as the second OmniFocus channel.
-5. **Apple Reminders ships via a Shortcuts bridge in alpha** (2026-12-30), with a signed `.shortcut` for one-click import. iCloud CalDAV is the candidate for the real integration; decide by M5.
+5. **Apple Reminders ships with two channels** (2026-12-31): the Shortcuts bridge (default) and iCloud CalDAV. Whether CalDAV reaches upgraded iCloud Reminders lists is unverified; the CalDAV account's Test reports what it finds. Record the result here after the first real-account test.
 
 <!-- separate list, so that the number 7 is kept -->
 

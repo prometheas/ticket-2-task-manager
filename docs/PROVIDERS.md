@@ -114,11 +114,11 @@ already come from `detect`.
 it an `externalId`: a tracker account is keyed by source, instance and that id
 ([ADR 0005](adr/0005-account-identity-and-credential-refs.md)).
 
-The extension passes `identify` the tracker account already stored for that instance, if any. On
-the first sighting of a site there is none, so `ctx.account` is absent and `ctx.credential` returns
-`null`: `identify` must cope without one. A browser session still works then (Jira); GitHub, which
-needs a token, returns `null`. Once the account exists and a token is saved, the next visit
-identifies through it.
+The extension first calls `identify` with no account, so a browser session answers for whoever is
+signed in (Jira). If that returns `null` and a tracker account is already stored for the instance,
+it calls again with that account (GitHub, which needs its token). So `identify` must cope without
+an account: `ctx.account` is then absent and `ctx.credential` returns `null`. Once the account
+exists and a token is saved, the next visit identifies through it.
 
 ## A sink
 
