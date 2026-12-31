@@ -42,7 +42,8 @@
 **Interfaces:**
 - Produces: `Msg` gains
   `{ type: 'account:secret'; kind: 'tracker' | 'sink'; accountId: string; fieldKey: string; value: string | null }` and
-  `{ type: 'account:remove'; kind: 'tracker' | 'sink'; accountId: string }`. Both reply `{ ok: true }` (the existing `ReplyFor` fall-through; do not edit `ReplyFor`).
+  `{ type: 'account:remove'; kind: 'tracker' | 'sink'; accountId: string }` and
+  `{ type: 'account:upsert'; kind: 'tracker'; account: TrackerAccount } | { type: 'account:upsert'; kind: 'sink'; account: SinkAccount }`. All three reply `{ ok: true }` (the existing `ReplyFor` fall-through; do not edit `ReplyFor`).| 'sink'; accountId: string }`. Both reply `{ ok: true }` (the existing `ReplyFor` fall-through; do not edit `ReplyFor`).
 - Produces: `shapeDraft` no longer appends the URL when `caps.url === 'in-note'` and `shaped.note.includes(shaped.url)`.
 
 - [ ] **Step 1: Failing tests**
@@ -52,9 +53,11 @@ it('account:secret and account:remove reply ok through defineHandler', async () 
   const handle = defineHandler({
     'account:secret': async () => ({ ok: true }),
     'account:remove': async () => ({ ok: true }),
+    'account:upsert': async () => ({ ok: true }),
   });
   await expect(handle({ type: 'account:secret', kind: 'tracker', accountId: 'a', fieldKey: 'apiToken', value: 'x' })).resolves.toEqual({ ok: true });
   await expect(handle({ type: 'account:remove', kind: 'sink', accountId: 'a' })).resolves.toEqual({ ok: true });
+  await expect(handle({ type: 'account:upsert', kind: 'sink', account: sinkAccount })).resolves.toEqual({ ok: true });
 });
 
 it('does not append the url when the note already contains it', () => {
@@ -157,6 +160,7 @@ it('a rejection does not block the next call', ...)
   - `account:ensure`: `instance = instance.toLowerCase()`; body under `locked`.
   - `ticket:resolve`: account = accounts on `(sourceId, instance.toLowerCase())` sorted by `byLastSeen`, first; `ctx = ctxFor(account)`.
   - `account:secret`: under `locked`; list by `kind`; account not found → `throw new Error('Account not found.')`; `value !== null` → `newRef = await store.set(value)`, `credentials[fieldKey] = newRef`; `null` → delete the key; save list; then `if (oldRef) await store.delete(oldRef)`; reply `{ ok: true }`.
+  - `account:upsert`: under `locked`; list by `kind`; replace the record with the same `id`, or append when absent; the stored record's `credentials` win over the incoming ones (the options page never owns refs); reply `{ ok: true }`.
   - `account:remove`: under `locked`; remove the record; `await store.delete(ref)` for each of its credential refs; for `kind === 'sink'`, clear `prefs.lastSinkAccountId` when it equals the id; reply `{ ok: true }`.
   - `task:send` / `sink:verify`: `ctxFor(account)`; the prefs write in `task:send` under `locked`.
 
@@ -167,6 +171,8 @@ it('account:secret stores a ref on the account and the value in credentials', ..
 it('account:secret replaces: old ref gone after the new one is saved', ...)
 it('account:secret with null clears the field and deletes the ref', ...)
 it('account:secret on a missing account throws Account not found.', ...)
+it('account:upsert replaces a record and keeps the stored credentials', ...)   // incoming has credentials: {}; stored has apiToken ref; result keeps the ref and takes the new label
+it('account:upsert appends a new record', ...)
 it('account:remove deletes the record and its credentials', ...)
 it('account:remove of the last-used sink clears prefs.lastSinkAccountId', ...)
 it('ticket:resolve uses the most recently seen account on the instance', ...)  // two accounts; newer has apiToken + email; fetch sees Authorization
@@ -189,7 +195,7 @@ it('concurrent account:ensure calls produce one account', ...)   // Promise.all 
 - Test: `apps/extension/test/account-form.test.ts`
 
 **Interfaces:**
-- Consumes: `registry.hostRules()`, `hostRuleMatches` from core, `sendToBackground` with `account:secret`, `account:remove`, `account:ensure`.
+- Consumes: `registry.hostRules()`, `hostRuleMatches` from core, `sendToBackground` with `account:upsert`, `account:secret`, `account:remove`, `account:ensure`. Every account write from the options page (label, settings, defaults, new sink account) goes through `account:upsert`; the `useStorage` setters for `trackerAccounts` and `sinkAccounts` are no longer used (the hook still reads them).
 - Produces (`account-form.ts`):
   - `normalizeInstance(input: string): string | null` — trim; prepend `https://` when no `://`; return `new URL(...).host.toLowerCase()`; `null` when empty or unparsable.
   - `instanceAllowed(instance: string, rules: readonly HostRule[]): boolean` — some rule matches `https://${instance}/` or `http://${instance}/`.
