@@ -63,7 +63,7 @@ load and smoke each one by hand. Signing and store accounts wait for M8 alpha: t
   `build:all`; root scripts forward them, plus `safari:xcode`.
 - `buildManifest(env: { browser: string; manifestVersion: 2 | 3 })` in
   `apps/extension/utils/manifest.ts` returns the WXT `UserManifest`. Firefox adds
-  `browser_specific_settings.gecko = { id: 'ticket-2-task-manager@prometheas.github.io', strict_min_version: '128.0' }`.
+  `browser_specific_settings.gecko = { id: 'ticket-2-task-manager@prometheas.github.io', strict_min_version: '128.0', data_collection_permissions: { required: ['none'] } }`.
   Chrome and Safari get no `browser_specific_settings`. Everything else is shared.
 - `scripts/safari-xcode.sh`: requires `apps/extension/.output/safari-mv2`; runs
   `safari-web-extension-packager` (falls back to `safari-web-extension-converter`) with

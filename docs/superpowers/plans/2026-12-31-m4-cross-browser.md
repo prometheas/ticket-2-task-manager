@@ -15,7 +15,7 @@
 - No `chrome.*`; `browser.*` via `#imports`. Content script stays on the page half (AGENTS.md). No behaviour change in the extension beyond what a browser difference forces.
 - Build output is never committed: `apps/extension/.output`, `.wxt` and the generated `apps/safari/` stay git-ignored.
 - Targets: `wxt build` → `.output/chrome-mv3`; `wxt build -b firefox` → `.output/firefox-mv2`; `wxt build -b safari` → `.output/safari-mv2`. No `--mv3` for Firefox or Safari.
-- Firefox manifest: `browser_specific_settings.gecko = { id: 'ticket-2-task-manager@prometheas.github.io', strict_min_version: '128.0' }`. Chrome and Safari manifests have no `browser_specific_settings`.
+- Firefox manifest: `browser_specific_settings.gecko = { id: 'ticket-2-task-manager@prometheas.github.io', strict_min_version: '128.0', data_collection_permissions: { required: ['none'] } }`. Chrome and Safari manifests have no `browser_specific_settings`.
 - Safari app name `Ticket to Task`, bundle identifier `io.github.prometheas.ticket2task`, macOS only, Swift.
 - Toolchain stays nix only; Xcode is the one documented host requirement (macOS). The packager is invoked by path under `xcode-select -p` (works before the Xcode license is accepted); `xcodebuild` needs the license, so it is optional in the script.
 - Every existing test and the e2e suite keep passing: `nix develop -c pnpm typecheck && nix develop -c pnpm test && nix develop -c pnpm e2e` from the worktree. Stop any running `pnpm demo` before `pnpm e2e`.
@@ -42,7 +42,7 @@
 
 **Interfaces:**
 - Consumes: `manifestMatches`, `MATCHES` (existing, unchanged); `isExtensionSender(sender, extensionUrl)` (existing, unchanged).
-- Produces: `export function buildManifest(env: { browser: string; manifestVersion: 2 | 3 }): UserManifest` in `utils/manifest.ts` (`UserManifest` imported as a type from `wxt`). Returns the current static manifest (`name`, `short_name`, `description`, `permissions: ['storage']`, `host_permissions: MATCHES`) and, when `env.browser === 'firefox'`, also `browser_specific_settings: { gecko: { id: 'ticket-2-task-manager@prometheas.github.io', strict_min_version: '128.0' } }`.
+- Produces: `export function buildManifest(env: { browser: string; manifestVersion: 2 | 3 }): UserManifest` in `utils/manifest.ts` (`UserManifest` imported as a type from `wxt`). Returns the current static manifest (`name`, `short_name`, `description`, `permissions: ['storage']`, `host_permissions: MATCHES`) and, when `env.browser === 'firefox'`, also `browser_specific_settings: { gecko: { id: 'ticket-2-task-manager@prometheas.github.io', strict_min_version: '128.0', data_collection_permissions: { required: ['none'] } } }`.
 - Produces: scripts. Extension: `"build:firefox": "wxt build -b firefox"`, `"build:safari": "wxt build -b safari"`, `"build:all": "wxt build && wxt build -b firefox && wxt build -b safari"`. Root: `"build:firefox"`, `"build:safari"`, `"build:all"` each `pnpm --filter @t2tm/extension <same name>`.
 
 - [ ] **Step 1: Write the failing tests**
@@ -54,7 +54,7 @@ describe('buildManifest', () => {
   it('adds a gecko id and minimum version for firefox only', () => {
     const firefox = buildManifest({ browser: 'firefox', manifestVersion: 2 });
     expect(firefox.browser_specific_settings).toEqual({
-      gecko: { id: 'ticket-2-task-manager@prometheas.github.io', strict_min_version: '128.0' },
+      gecko: { id: 'ticket-2-task-manager@prometheas.github.io', strict_min_version: '128.0', data_collection_permissions: { required: ['none'] } },
     });
     expect(buildManifest({ browser: 'chrome', manifestVersion: 3 }).browser_specific_settings).toBeUndefined();
     expect(buildManifest({ browser: 'safari', manifestVersion: 2 }).browser_specific_settings).toBeUndefined();
