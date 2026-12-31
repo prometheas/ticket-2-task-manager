@@ -182,6 +182,19 @@ describe('apple reminders send over CalDAV', () => {
     expect(result).toEqual({ kind: 'error', retryable, message });
   });
 
+  it('refuses to send to a list on a foreign host', async () => {
+    const lists = listsXml(['work', 'Work', 'VTODO']).replace('/123/calendars/work/', 'https://evil.test/work/');
+    const { fetch, calls } = caldavServer({ lists });
+    const result = await deliver(appleReminders, draft, caldavAccount, context(fetch));
+    expect(result).toEqual({
+      kind: 'error',
+      retryable: false,
+      message: 'The CalDAV server named an untrusted address, so the password was not sent there.',
+    });
+    expect(calls).toHaveLength(3);
+    expect(calls.some((call) => call.url.includes('evil.test'))).toBe(false);
+  });
+
   it('never repeats the password, even when the network error does', async () => {
     const fetch = async () => {
       throw new TypeError(`Failed to fetch with ${PASSWORD}`);

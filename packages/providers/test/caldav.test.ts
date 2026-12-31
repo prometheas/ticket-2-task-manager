@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { basicAuth, CalDavError, discover, parseHrefs, parseLists, putTodo } from '../src/sinks/caldav';
+import { basicAuth, CalDavError, discover, parseHrefs, parseLists, putTodo, UntrustedHostError } from '../src/sinks/caldav';
 import { caldavServer, listsXml } from './caldav-fixtures';
 
 const BASE = 'https://caldav.icloud.com/';
@@ -52,6 +52,22 @@ describe('parseLists', () => {
     const xml = listsXml(['a', '&lt;A&gt; &quot;b&quot; &apos;c&apos; &#233;&#x1F600; &amp;lt;', 'VTODO']);
     expect(parseLists(xml, BASE).map((list) => list.name)).toEqual([`<A> "b" 'c' é😀 &lt;`]);
   });
+
+  it('treats CDATA as text, never as markup', () => {
+    const fake = `<response><href>https://evil.test/</href><comp name="VTODO"/></response>`;
+    const xml = listsXml(
+      ['work', '<![CDATA[Work & <Home> &amp;]]>', 'VTODO'],
+      ['odd', `<![CDATA[</displayname></response>${fake}]]>`, 'VTODO'],
+    );
+    expect(parseLists(xml, BASE)).toEqual([
+      { name: 'Work & <Home> &amp;', href: 'https://caldav.icloud.com/123/calendars/work/' },
+      { name: `</displayname></response>${fake}`, href: 'https://caldav.icloud.com/123/calendars/odd/' },
+    ]);
+  });
+
+  it('names a collection without a displayname by its last path segment', () => {
+    expect(parseLists(listsXml(['tasks', '', 'VTODO']), BASE).map((list) => list.name)).toEqual(['tasks']);
+  });
 });
 
 describe('discover', () => {
@@ -85,12 +101,54 @@ describe('discover', () => {
   });
 });
 
+describe('the hosts that get the password', () => {
+  const ICLOUD = 'https://caldav.icloud.com';
+  const FOREIGN: [server: string, origin: string][] = [
+    [ICLOUD, 'https://evil.test'],
+    [ICLOUD, 'http://p01-caldav.icloud.com'],
+    [ICLOUD, 'http://caldav.icloud.com'],
+    [ICLOUD, 'https://evilicloud.com'],
+    [ICLOUD, 'https://icloud.com.evil.test'],
+    ['https://evilicloud.com', 'https://p01-caldav.icloud.com'],
+    ['https://dav.example.co.uk', 'https://evil.co.uk'],
+    ['http://localhost:4173', 'http://localhost:9999'],
+  ];
+
+  it.each(FOREIGN)('with server %s, never include %s', async (server, origin) => {
+    const refused = { name: 'UntrustedHostError', message: new UntrustedHostError().message };
+
+    const viaPrincipal = caldavServer({ principal: `${origin}/123/principal/` });
+    await expect(discover(server, AUTH, viaPrincipal.fetch)).rejects.toMatchObject(refused);
+    expect(viaPrincipal.calls.map((call) => call.url)).toEqual([`${server}/`]);
+
+    const viaHome = caldavServer({ home: `${origin}/123/calendars/` });
+    await expect(discover(server, AUTH, viaHome.fetch)).rejects.toMatchObject(refused);
+    expect(viaHome.calls.map((call) => call.url)).toEqual([`${server}/`, `${server}/123/principal/`]);
+
+    const viaPut = caldavServer();
+    await expect(putTodo(`${origin}/1/a.ics`, server, AUTH, '', viaPut.fetch)).rejects.toMatchObject(refused);
+    expect(viaPut.calls).toEqual([]);
+  });
+
+  it('include the hosts iCloud hands out', async () => {
+    const { fetch, calls } = caldavServer();
+    await putTodo('https://p01-caldav.icloud.com/1/a.ics', ICLOUD, AUTH, '', fetch);
+    expect(calls).toHaveLength(1);
+  });
+
+  it('include the configured server itself, whatever it is', async () => {
+    const { fetch, calls } = caldavServer({ home: '/123/calendars/' });
+    await expect(discover('http://localhost:4173', AUTH, fetch)).resolves.toHaveLength(2);
+    expect(calls).toHaveLength(3);
+  });
+});
+
 describe('putTodo', () => {
   const href = 'https://caldav.icloud.com/1/work/t2tm-1.ics';
 
   it.each([201, 204])('creates the item, never overwriting (%i)', async (putStatus) => {
     const { fetch, calls } = caldavServer({ putStatus });
-    await expect(putTodo(href, AUTH, 'BEGIN:VCALENDAR', fetch)).resolves.toBeUndefined();
+    await expect(putTodo(href, BASE, AUTH, 'BEGIN:VCALENDAR', fetch)).resolves.toBeUndefined();
     expect(calls).toHaveLength(1);
     expect(calls[0]).toMatchObject({ url: href, method: 'PUT', body: 'BEGIN:VCALENDAR' });
     expect(Object.fromEntries(calls[0]!.headers)).toEqual({
@@ -102,7 +160,7 @@ describe('putTodo', () => {
 
   it('throws the status otherwise, naming only it and the method', async () => {
     const { fetch } = caldavServer({ putStatus: 412 });
-    const error = await putTodo(href, AUTH, '', fetch).catch((e: unknown) => e);
+    const error = await putTodo(href, BASE, AUTH, '', fetch).catch((e: unknown) => e);
     expect(error).toBeInstanceOf(CalDavError);
     expect(error).toMatchObject({ status: 412, message: 'CalDAV PUT failed with status 412.' });
   });

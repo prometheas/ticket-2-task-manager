@@ -1,14 +1,14 @@
 import { vi } from 'vitest';
 
 /** Response shapes as iCloud sends them: a default namespace restated on each element. */
-const PRINCIPAL = `<?xml version="1.0" encoding="UTF-8"?>
+const principalXml = (href: string) => `<?xml version="1.0" encoding="UTF-8"?>
 <multistatus xmlns="DAV:"><response><href>/</href><propstat><prop>
-<current-user-principal xmlns="DAV:"><href xmlns="DAV:">/123/principal/</href></current-user-principal>
+<current-user-principal xmlns="DAV:"><href xmlns="DAV:">${href}</href></current-user-principal>
 </prop><status>HTTP/1.1 200 OK</status></propstat></response></multistatus>`;
 
-const HOME = `<?xml version="1.0" encoding="UTF-8"?>
+const homeXml = (href: string) => `<?xml version="1.0" encoding="UTF-8"?>
 <multistatus xmlns="DAV:"><response><href>/123/principal/</href><propstat><prop>
-<calendar-home-set xmlns="urn:ietf:params:xml:ns:caldav"><href xmlns="DAV:">https://p01-caldav.icloud.com:443/123/calendars/</href></calendar-home-set>
+<calendar-home-set xmlns="urn:ietf:params:xml:ns:caldav"><href xmlns="DAV:">${href}</href></calendar-home-set>
 </prop><status>HTTP/1.1 200 OK</status></propstat></response></multistatus>`;
 
 function collection(path: string, name: string, component: string): string {
@@ -40,7 +40,13 @@ export interface Call {
 }
 
 /** Serves discovery and accepts PUT. `calls` records every request in order. */
-export function caldavServer({ lists = TWO_LISTS, discoveryStatus = 207, putStatus = 201 } = {}) {
+export function caldavServer({
+  principal = '/123/principal/',
+  home = 'https://p01-caldav.icloud.com:443/123/calendars/',
+  lists = TWO_LISTS,
+  discoveryStatus = 207,
+  putStatus = 201,
+} = {}) {
   const calls: Call[] = [];
   const fetch = vi.fn<typeof globalThis.fetch>(async (input, init) => {
     const url = String(input);
@@ -49,7 +55,7 @@ export function caldavServer({ lists = TWO_LISTS, discoveryStatus = 207, putStat
     if (method === 'PUT') return new Response(null, { status: putStatus });
     if (discoveryStatus !== 207) return new Response('', { status: discoveryStatus });
     const { pathname } = new URL(url);
-    const xml = pathname === '/' ? PRINCIPAL : pathname === '/123/principal/' ? HOME : lists;
+    const xml = pathname === '/' ? principalXml(principal) : pathname === '/123/principal/' ? homeXml(home) : lists;
     return new Response(xml, { status: 207 });
   });
   return { fetch, calls };

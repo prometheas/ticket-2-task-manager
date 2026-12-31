@@ -16,6 +16,14 @@ export class CalDavError extends Error {
   }
 }
 
+/** The message is fixed: the address came from the server and is not to be repeated. */
+export class UntrustedHostError extends Error {
+  constructor() {
+    super('The CalDAV server named an untrusted address, so the password was not sent there.');
+    this.name = 'UntrustedHostError';
+  }
+}
+
 const PRINCIPAL_PROP = '<d:current-user-principal/>';
 const HOME_PROP = '<c:calendar-home-set/>';
 const LIST_PROPS = '<d:displayname/><c:supported-calendar-component-set/>';
@@ -34,6 +42,13 @@ function decodeEntities(s: string): string {
   );
 }
 
+/** Turns CDATA into escaped text, so that markup inside it is never matched as elements. */
+function escapeCdata(xml: string): string {
+  return xml.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, (_, text: string) =>
+    text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;'),
+  );
+}
+
 /**
  * Contents of each `name` element, whatever its namespace prefix; self-closed ones are skipped.
  * Regular expressions because a service worker has no `DOMParser`.
@@ -49,34 +64,64 @@ function resolveHref(href: string, base: string): string {
 
 /** The hrefs inside each `prop` element, resolved against `base`. */
 export function parseHrefs(xml: string, prop: string, base: string): string[] {
-  return elements(xml, prop)
+  return elements(escapeCdata(xml), prop)
     .flatMap((content) => elements(content, 'href'))
     .map((href) => resolveHref(href, base));
 }
 
-/** The collections of a multistatus that take VTODO items. */
+/** The collections of a multistatus that take VTODO items; one without a name goes by its last path segment. */
 export function parseLists(xml: string, base: string): CalDavList[] {
-  return elements(xml, 'response').flatMap((response) => {
+  return elements(escapeCdata(xml), 'response').flatMap((response) => {
     const [href] = elements(response, 'href');
     const [components = ''] = elements(response, 'supported-calendar-component-set');
     if (!href || !/\sname\s*=\s*["']VTODO["']/.test(components)) return [];
-    const [name = ''] = elements(response, 'displayname');
-    return [{ name: decodeEntities(name).trim(), href: resolveHref(href, base) }];
+    const url = resolveHref(href, base);
+    const [displayName = ''] = elements(response, 'displayname');
+    const name = decodeEntities(displayName).trim() || new URL(url).pathname.split('/').filter(Boolean).at(-1);
+    return [{ name: name ?? url, href: url }];
   });
 }
 
+/**
+ * Whether `url` may get the password for `server`: on the same origin, or, since iCloud moves
+ * each account to its own `pNN-caldav.icloud.com`, over https between icloud.com hosts.
+ */
+function isTrusted(url: string, server: string): boolean {
+  const target = new URL(url);
+  const configured = new URL(server);
+  if (target.origin === configured.origin) return true;
+  return (
+    /(^|\.)icloud\.com$/.test(configured.hostname) &&
+    target.protocol === 'https:' &&
+    target.hostname.endsWith('.icloud.com')
+  );
+}
+
 /** `credentials: 'omit'` leaves out cookies and keeps a 401 from opening the browser's sign-in dialog. */
-async function request(url: string, init: RequestInit & { method: string }, fetch: Fetch): Promise<Response> {
+async function request(
+  url: string,
+  server: string,
+  init: RequestInit & { method: string },
+  fetch: Fetch,
+): Promise<Response> {
+  if (!isTrusted(url, server)) throw new UntrustedHostError();
   const res = await fetch(url, { ...init, credentials: 'omit' });
   if (!res.ok) throw new CalDavError(res.status, init.method);
   return res;
 }
 
-async function propfind(url: string, depth: '0' | '1', props: string, auth: string, fetch: Fetch): Promise<string> {
+async function propfind(
+  url: string,
+  server: string,
+  depth: '0' | '1',
+  props: string,
+  auth: string,
+  fetch: Fetch,
+): Promise<string> {
   const body = `<?xml version="1.0" encoding="utf-8"?>
 <d:propfind xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav"><d:prop>${props}</d:prop></d:propfind>`;
   const headers = { Authorization: auth, Depth: depth, 'Content-Type': 'text/xml; charset=utf-8' };
-  const res = await request(url, { method: 'PROPFIND', headers, body }, fetch);
+  const res = await request(url, server, { method: 'PROPFIND', headers, body }, fetch);
   return res.text();
 }
 
@@ -90,24 +135,33 @@ function firstHref(xml: string, prop: string, base: string): string {
 export async function discover(server: string, auth: string, fetch: Fetch): Promise<CalDavList[]> {
   const root = server.endsWith('/') ? server : `${server}/`;
   const principal = firstHref(
-    await propfind(root, '0', PRINCIPAL_PROP, auth, fetch),
+    await propfind(root, server, '0', PRINCIPAL_PROP, auth, fetch),
     'current-user-principal',
     root,
   );
   const home = firstHref(
-    await propfind(principal, '0', HOME_PROP, auth, fetch),
+    await propfind(principal, server, '0', HOME_PROP, auth, fetch),
     'calendar-home-set',
     principal,
   );
-  return parseLists(await propfind(home, '1', LIST_PROPS, auth, fetch), home);
+  return parseLists(await propfind(home, server, '1', LIST_PROPS, auth, fetch), home);
 }
 
-/** Creates the item at `href`; `If-None-Match` keeps it from replacing one already there. */
-export async function putTodo(href: string, auth: string, body: string, fetch: Fetch): Promise<void> {
+/**
+ * Creates the item at `href`; `If-None-Match` keeps it from replacing one already there.
+ * `server` is the configured one, which decides whether `href` may get the password.
+ */
+export async function putTodo(
+  href: string,
+  server: string,
+  auth: string,
+  body: string,
+  fetch: Fetch,
+): Promise<void> {
   const headers = {
     Authorization: auth,
     'Content-Type': 'text/calendar; charset=utf-8',
     'If-None-Match': '*',
   };
-  await request(href, { method: 'PUT', headers, body }, fetch);
+  await request(href, server, { method: 'PUT', headers, body }, fetch);
 }

@@ -1,5 +1,5 @@
 import type { SendResult, SinkAccount, SinkContext, TaskDraft, TaskSink, VerifyResult } from '@t2tm/core';
-import { basicAuth, CalDavError, type CalDavList, discover, putTodo } from './caldav';
+import { basicAuth, CalDavError, type CalDavList, discover, putTodo, UntrustedHostError } from './caldav';
 import { qs } from './url-scheme';
 import { vtodo } from './vtodo';
 
@@ -52,6 +52,7 @@ export function reminderPayload(draft: TaskDraft, defaultList?: string): Reminde
 
 /** Other errors keep their text out: a network error may quote the request. */
 function toFailure(error: unknown): Failure {
+  if (error instanceof UntrustedHostError) return failure(error.message);
   if (!(error instanceof CalDavError)) return failure(UNEXPECTED, true);
   if (error.status === 401 || error.status === 403) return failure(REJECTED);
   return failure(error.message, true);
@@ -61,16 +62,17 @@ function toFailure(error: unknown): Failure {
 async function connect(
   account: SinkAccount,
   ctx: SinkContext,
-): Promise<Failure | { kind: 'connected'; auth: string; lists: CalDavList[] }> {
+): Promise<Failure | { kind: 'connected'; server: string; auth: string; lists: CalDavList[] }> {
   const appleId = account.settings.appleId?.trim();
   if (!appleId) return failure(`${account.label} has no Apple Account email.`);
   const password = await ctx.credential('appPassword');
   if (!password) return failure(`${account.label} is missing its App-specific password.`);
 
+  const server = account.settings.server?.trim() || DEFAULT_SERVER;
   const auth = basicAuth(appleId, password);
   try {
-    const lists = await discover(account.settings.server?.trim() || DEFAULT_SERVER, auth, ctx.fetch);
-    return lists.length ? { kind: 'connected', auth, lists } : failure(NO_LISTS);
+    const lists = await discover(server, auth, ctx.fetch);
+    return lists.length ? { kind: 'connected', server, auth, lists } : failure(NO_LISTS);
   } catch (error) {
     return toFailure(error);
   }
@@ -79,7 +81,7 @@ async function connect(
 async function sendOverCalDav(draft: TaskDraft, account: SinkAccount, ctx: SinkContext): Promise<SendResult> {
   const connection = await connect(account, ctx);
   if (connection.kind === 'error') return connection;
-  const { auth, lists } = connection;
+  const { server, auth, lists } = connection;
 
   const wanted = listName(draft, account.settings.list);
   const list = wanted ? lists.find(({ name }) => name === wanted) : lists[0];
@@ -88,7 +90,8 @@ async function sendOverCalDav(draft: TaskDraft, account: SinkAccount, ctx: SinkC
   const uid = `t2tm-${crypto.randomUUID()}`;
   const collection = list.href.endsWith('/') ? list.href : `${list.href}/`;
   try {
-    await putTodo(`${collection}${uid}.ics`, auth, vtodo(draft, { uid, now: new Date() }), ctx.fetch);
+    const body = vtodo(draft, { uid, now: new Date() });
+    await putTodo(`${collection}${uid}.ics`, server, auth, body, ctx.fetch);
   } catch (error) {
     return toFailure(error);
   }
