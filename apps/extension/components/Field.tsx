@@ -1,5 +1,6 @@
 import type { FieldSpec } from '@t2tm/core';
 import { useId } from 'react';
+import { trimCommit } from '@/utils/account-form';
 import { SecretField, type SecretControl } from './SecretField';
 
 interface Props {
@@ -46,7 +47,12 @@ export function Field({ spec, value, onChange, onCommit, secret }: Props) {
           placeholder={spec.placeholder}
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          onBlur={(e) => onCommit?.(e.target.value)}
+          onBlur={(e) => {
+            const next = trimCommit(spec.kind, e.target.value);
+            // The draft too, or a later commit of another field would store the raw text.
+            if (next !== e.target.value) onChange(next);
+            onCommit?.(next);
+          }}
         />
       )}
       {spec.help && <span className="small muted">{spec.help}</span>}

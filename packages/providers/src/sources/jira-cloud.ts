@@ -58,9 +58,11 @@ export function jiraAuth(
   email: string | undefined,
   token: string | null,
 ): { headers: Record<string, string>; credentials: RequestCredentials } {
-  if (email && token) {
+  const user = email?.trim();
+  const secret = token?.trim();
+  if (user && secret) {
     try {
-      return { headers: { Authorization: `Basic ${btoa(`${email}:${token}`)}` }, credentials: 'omit' };
+      return { headers: { Authorization: `Basic ${btoa(`${user}:${secret}`)}` }, credentials: 'omit' };
     } catch {
       // btoa rejects characters outside Latin-1; the session still works.
     }

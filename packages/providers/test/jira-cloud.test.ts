@@ -189,6 +189,13 @@ describe('jiraCloud API token login', () => {
     expect(await sentInit(undefined, { apiToken: 'tok' })).toStrictEqual(session);
   });
 
+  it('trims the email and token', () => {
+    expect(jiraAuth(' a@b.c ', 'tok\n')).toEqual({
+      headers: { Authorization: `Basic ${btoa('a@b.c:tok')}` },
+      credentials: 'omit',
+    });
+  });
+
   it('falls back to the session when the email is not Latin-1', () => {
     // U+0142 is outside Latin-1, so btoa throws; U+00FC would not.
     expect(jiraAuth('ł@b.c', 'tok')).toEqual({ headers: {}, credentials: 'include' });

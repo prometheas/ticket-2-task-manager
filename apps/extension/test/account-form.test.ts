@@ -7,6 +7,7 @@ import {
   newSinkAccount,
   normalizeInstance,
   relativeTime,
+  trimCommit,
 } from '../utils/account-form';
 import { registry } from '../utils/registry';
 
@@ -118,5 +119,17 @@ describe('relativeTime', () => {
   ])('relativeTime after %ds', (seconds, expected) => {
     const then = new Date(NOW.getTime() - seconds * 1000).toISOString();
     expect(relativeTime(then, NOW)).toBe(expected);
+  });
+});
+
+describe('trimCommit', () => {
+  it('trims typed values', () => {
+    expect(trimCommit('text', '  Work ')).toBe('Work');
+    expect(trimCommit('email', ' a@b.c\n')).toBe('a@b.c');
+    expect(trimCommit('url', 'https://x.example ')).toBe('https://x.example');
+  });
+
+  it('leaves a select value alone', () => {
+    expect(trimCommit('select', ' first ')).toBe(' first ');
   });
 });

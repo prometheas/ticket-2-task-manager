@@ -20,6 +20,11 @@ export function initialSettings(fields: readonly FieldSpec[]): Record<string, st
   );
 }
 
+/** A typed value as it should be stored; a picked option is kept as declared. */
+export function trimCommit(kind: FieldSpec['kind'], value: string): string {
+  return kind === 'select' ? value : value.trim();
+}
+
 export function missingRequired(
   fields: readonly FieldSpec[],
   settings: Record<string, string>,

@@ -16,9 +16,10 @@ export function SecretField({ spec, isSet, onSave, onClear }: SecretControl & { 
 
   function save(e: FormEvent) {
     e.preventDefault();
-    const value = input.current?.value;
-    if (!value) return;
+    // Pasted tokens often carry a newline or space; a blank value means Cancel.
+    const value = input.current?.value.trim();
     setEditing(false);
+    if (!value) return;
     void onSave(value);
   }
 
