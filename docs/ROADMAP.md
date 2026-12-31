@@ -45,7 +45,7 @@ Goals: TypeScript; Chrome, Firefox, Safari; provider-neutral interfaces; many ti
 - Second tracker: GitHub Issues (`sources/github-issues.ts`): issue and pull request pages on github.com, optional fine-grained token.
 - Second task app: Apple Reminders (`sinks/apple-reminders.ts`), with a Shortcuts bridge channel and an iCloud CalDAV channel.
 - Rule: adding a provider touches only `packages/providers/<name>` plus a registry entry. If core changes, the contract was wrong; fix the contract. It did once: `TaskSink.hosts` lets api sinks declare the origins they call (ADR 0010).
-- Demo server fakes GitHub and CalDAV (`scripts/demo/`), so the 2x2 matrix runs in e2e and by hand.
+- Demo server fakes GitHub and CalDAV (`scripts/demo/`), so providers can be tried without real accounts. e2e proves GitHub and Jira to Reminders over CalDAV; the smoke checklist covers Jira and GitHub to OmniFocus, and Jira to Reminders through the Shortcut, by hand.
 - Deliverable: 2x2 matrix working, provider authoring guide in `docs/PROVIDERS.md`. (built 2026-12-31; hand smoke and the real iCloud test pending)
 
 ### M6. UX hardening

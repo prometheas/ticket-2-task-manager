@@ -40,6 +40,9 @@ Checks:
    CalDAV server `http://localhost:4173/caldav/` and any email, and save. On that account choose
    Edit, set any App-specific password, then press Test: the message starts
    `Found 2 reminder lists`.
+10. From `http://localhost:4173/octo/demo/issues/7`, send with the OmniFocus account from check 4
+    (URL scheme channel): the browser asks to open OmniFocus. Accept, then confirm a task titled
+    `octo/demo#7: Checkout button unresponsive on iOS Safari` appears in the OmniFocus inbox.
 
 ## Firefox
 
@@ -73,6 +76,9 @@ Checks:
    CalDAV server `http://localhost:4173/caldav/` and any email, and save. On that account choose
    Edit, set any App-specific password, then press Test: the message starts
    `Found 2 reminder lists`.
+10. From `http://localhost:4173/octo/demo/issues/7`, send with the OmniFocus account from check 4
+    (URL scheme channel): the browser asks to open OmniFocus. Accept, then confirm a task titled
+    `octo/demo#7: Checkout button unresponsive on iOS Safari` appears in the OmniFocus inbox.
 
 ## Safari
 
@@ -108,6 +114,9 @@ Checks:
    CalDAV server `http://localhost:4173/caldav/` and any email, and save. On that account choose
    Edit, set any App-specific password, then press Test: the message starts
    `Found 2 reminder lists`.
+10. From `http://localhost:4173/octo/demo/issues/7`, send with the OmniFocus account from check 4
+    (URL scheme channel): the browser asks to open OmniFocus. Accept, then confirm a task titled
+    `octo/demo#7: Checkout button unresponsive on iOS Safari` appears in the OmniFocus inbox.
 
 ## Results
 
@@ -117,8 +126,8 @@ Date:
 
 Commit:
 
-| Browser | 1 Pill | 2 Panel | 3 Options | 4 OmniFocus | 5 Token | 6 Forget | 7 GitHub | 8 Shortcut | 9 CalDAV |
-| ------- | ------ | ------- | --------- | ----------- | ------- | -------- | -------- | ---------- | -------- |
-| Chrome  |        |         |           |             |         |          |          |            |          |
-| Firefox |        |         |           |             |         |          |          |            |          |
-| Safari  |        |         |           |             |         |          |          |            |          |
+| Browser | 1 Pill | 2 Panel | 3 Options | 4 OmniFocus | 5 Token | 6 Forget | 7 GitHub | 8 Shortcut | 9 CalDAV | 10 GitHub to OmniFocus |
+| ------- | ------ | ------- | --------- | ----------- | ------- | -------- | -------- | ---------- | -------- | ---------------------- |
+| Chrome  |        |         |           |             |         |          |          |            |          |                        |
+| Firefox |        |         |           |             |         |          |          |            |          |                        |
+| Safari  |        |         |           |             |         |          |          |            |          |                        |

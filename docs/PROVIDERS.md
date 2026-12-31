@@ -17,8 +17,9 @@ do not say. Copy the nearest existing provider and change it.
 A provider touches only `packages/providers` plus its registry entry
 ([roadmap](ROADMAP.md), M5). The demo fake, e2e test (in `apps/extension/e2e/`) and docs below
 come with it, but no app code and nothing in `packages/core` may change or name your provider. The
-options page, panel and manifest are built from what the provider declares. If you find you need a core change, the
-contract is wrong: fix the contract, with its own tests and an [ADR](adr/README.md).
+options page, panel and manifest are built from what the provider declares. If you find you need a
+core change, the contract is wrong: fix the contract, with its own tests and an
+[ADR](adr/README.md).
 
 No `chrome.*`, `browser.*` or storage in a provider. Network goes through `ctx.fetch`, secrets
 through `ctx.credential`.
@@ -145,7 +146,8 @@ The form shows every field whatever the channel, so say in `help` which channel 
 ### `capabilities` and shaping
 
 `SinkCapabilities` says what the app can take. `false` means unsupported; declare support with the
-shape, for example `note: {}` (no length limit) or `priority: { levels: 3 }` (or `4`). The panel hides inputs the sink cannot use, and
+shape, for example `note: {}` (no length limit) or `priority: { levels: 3 }` (or `4`). `flag` has
+no shape; it is a plain boolean (`flag: true`). The panel hides inputs the sink cannot use, and
 `deliver` passes the draft through `shapeDraft`
 ([`deliver.ts`](../packages/core/src/engine/deliver.ts)) before `send`:
 
@@ -201,7 +203,8 @@ only) feeds the content script, so your app's site is never injected. URL-scheme
 declare none. A new origin changes what the browser asks the user to grant.
 
 If a server answers with URLs you then call with credentials, check each one first, as `isTrusted`
-in `caldav.ts` does. Parse XML without `DOMParser`: a service worker has none.
+in `caldav.ts` does, and set `redirect: 'error'`, since a followed redirect skips that check. Parse
+XML without `DOMParser`: a service worker has none.
 
 ### `verify`
 
