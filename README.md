@@ -3,8 +3,9 @@ An extensible cross-browser extension designed to send tickets from your browser
 
 ## Status
 
-Pre-release. M3 is implemented: Chrome only, sends Jira Cloud tickets to OmniFocus, with
-multiple Jira accounts.
+Pre-release. M4 is implemented: unsigned Chrome, Firefox and Safari builds from one commit.
+The extension sends Jira Cloud tickets to OmniFocus, with multiple Jira accounts. The hand
+smoke test on Firefox and Safari is still pending.
 
 What works:
 
@@ -16,7 +17,7 @@ What works:
 
 Not there yet:
 
-- Firefox and Safari builds.
+- Signed builds and store listings.
 - Other trackers and task apps.
 - Self-hosted Jira (custom hosts).
 
@@ -36,6 +37,15 @@ You need [Nix](https://nixos.org/) with flakes enabled.
    fetched with the token.
 5. To remove a Jira account and its token, choose Edit, then Forget. A site you visit again
    while signed in is added again.
+
+For Firefox, run `nix develop -c pnpm build:all` and load
+`apps/extension/.output/firefox-mv2` as a temporary add-on; the steps are in
+[the smoke checklist](docs/SMOKE-CHECKLIST.md).
+
+For Safari (macOS with Xcode), run `nix develop -c pnpm build:all`, then
+`nix develop -c pnpm safari:xcode --xcodebuild` to build the unsigned app. This needs an accepted
+Xcode license; the steps to enable it in Safari are in
+[the smoke checklist](docs/SMOKE-CHECKLIST.md).
 
 To try it without a real tenant, run `nix develop -c pnpm demo` and open
 `http://localhost:4173/browse/DEMO-42`.
