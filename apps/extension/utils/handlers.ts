@@ -104,10 +104,11 @@ export function createHandlers(deps: HandlerDeps): Handlers {
       return mergeLayers({ url, dom: page, api });
     },
 
-    'account:ensure': ({ sourceId, instance: host }) =>
-      locked(async () => {
-        const instance = host.toLowerCase();
-        const identity = await identify(sourceId, instance);
+    'account:ensure': async ({ sourceId, instance: host }) => {
+      const instance = host.toLowerCase();
+      // Outside the lock: a slow tracker must not stall other account writes.
+      const identity = await identify(sourceId, instance);
+      return locked(async () => {
         const accounts = await trackerAccounts.getValue();
         const seenAt = deps.now().toISOString();
         const found = findAccount(accounts, sourceId, instance, identity);
@@ -133,7 +134,8 @@ export function createHandlers(deps: HandlerDeps): Handlers {
           found ? accounts.map((a) => (a === found ? account : a)) : [...accounts, account],
         );
         return { account, discovered: !found };
-      }),
+      });
+    },
 
     'task:send': async ({ draft, sinkAccountId }) => {
       const account = (await sinkAccounts.getValue()).find((a) => a.id === sinkAccountId);

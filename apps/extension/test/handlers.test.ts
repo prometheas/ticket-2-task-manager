@@ -166,6 +166,22 @@ describe('account:ensure', () => {
     expect(await trackerAccounts.getValue()).toHaveLength(1);
   });
 
+  it('does not hold the lock while identifying', async () => {
+    let answer!: (res: Response) => void;
+    const slow = new Promise<Response>((done) => (answer = done));
+    const { handle } = setup({ fetch: () => slow });
+    const other = { ...trackerAccount, id: 'trk_2', instance: 'other.atlassian.net' };
+
+    const ensure = handle(msg);
+    await handle({ type: 'account:upsert', kind: 'tracker', account: other });
+    expect(await trackerAccounts.getValue()).toEqual([other]);
+
+    answer(new Response(JSON.stringify(myself)));
+    await expect(ensure).resolves.toMatchObject({ discovered: true, account: { identity } });
+    const onInstance = (await trackerAccounts.getValue()).filter((a) => a.instance === instance);
+    expect(onInstance).toMatchObject([{ identity }]);
+  });
+
   it('fills the identity of a known account that has none', async () => {
     await trackerAccounts.setValue([trackerAccount]);
 
