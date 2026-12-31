@@ -3,7 +3,8 @@ An extensible cross-browser extension designed to send tickets from your browser
 
 ## Status
 
-Pre-release. M4 is implemented: unsigned Chrome, Firefox and Safari builds from one commit.
+Pre-release. M4 is implemented: Chrome, Firefox and Safari builds from one commit (Firefox unsigned, Safari
+ad-hoc signed with no Developer ID).
 The extension sends Jira Cloud tickets to OmniFocus, with multiple Jira accounts. The hand
 smoke test on Firefox and Safari is still pending.
 
@@ -43,8 +44,8 @@ For Firefox, run `nix develop -c pnpm build:all` and load
 [the smoke checklist](docs/SMOKE-CHECKLIST.md).
 
 For Safari (macOS with Xcode), run `nix develop -c pnpm build:all`, then
-`nix develop -c pnpm safari:xcode --xcodebuild` to build the unsigned app. This needs an accepted
-Xcode license; the steps to enable it in Safari are in
+`nix develop -c pnpm safari:xcode --xcodebuild` to build the app, ad-hoc signed
+(no Developer ID). This needs an accepted Xcode license; the steps to enable it in Safari are in
 [the smoke checklist](docs/SMOKE-CHECKLIST.md).
 
 To try it without a real tenant, run `nix develop -c pnpm demo` and open

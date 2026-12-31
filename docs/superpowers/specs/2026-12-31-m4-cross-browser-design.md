@@ -1,4 +1,4 @@
-# M4: cross-browser builds (unsigned)
+# M4: cross-browser builds (no Developer ID or store signing)
 
 Design, 2026-12-31. Tracked by GitHub issue 13 (the M4 milestone). Follows M3 accounts and
 settings (issue 11, PR 12).
@@ -8,7 +8,7 @@ settings (issue 11, PR 12).
 Make "runs in Chrome, Firefox and Safari" a property of every commit rather than a promise. One
 commit yields three installable builds, CI proves it, and a short checklist tells a person how to
 load and smoke each one by hand. Signing and store accounts wait for M8 alpha: the user decided
-2026-12-31 to ship unsigned builds for now (roadmap open decision 7).
+2026-12-31 to ship builds without signing accounts for now (roadmap open decision 7).
 
 ## Goals
 
@@ -17,10 +17,10 @@ load and smoke each one by hand. Signing and store accounts wait for M8 alpha: t
 - Firefox manifest carries a stable `browser_specific_settings.gecko.id`, so a later AMO signing
   step needs no manifest change and the temporary add-on keeps its storage across reloads.
 - Safari: a script turns the WXT output into an Xcode project with Apple's packager and, where
-  the Xcode license is accepted, builds the unsigned app. The project is generated, not
+  the Xcode license is accepted, builds the app ad-hoc signed (no Developer ID). The project is generated, not
   committed.
 - CI on GitHub Actions: typecheck, unit tests, Chromium e2e, the three builds as artifacts, and a
-  macOS job that packages and builds the Safari app unsigned.
+  macOS job that packages and builds the Safari app, ad-hoc signed (no Developer ID).
 - A manual smoke checklist per browser in `docs/`, covering the pill, the panel, the options
   page, a token round trip and the `open-url` handoff to OmniFocus.
 - Docs (README, AGENTS.md, ROADMAP, ADR) describe the three-browser state truthfully.
@@ -69,7 +69,7 @@ load and smoke each one by hand. Signing and store accounts wait for M8 alpha: t
   `safari-web-extension-packager` (falls back to `safari-web-extension-converter`) with
   `--app-name "Ticket to Task" --bundle-identifier io.github.prometheas.ticket2task --macos-only --swift --copy-resources --no-open --no-prompt --force`
   into `apps/safari/`; with `--xcodebuild` it then runs `xcodebuild` with
-  `CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""` into `apps/safari/build`.
+  `CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO DEVELOPMENT_TEAM=""` into `apps/safari/build`.
   The app name avoids the arrow in the manifest name, which has no place in a bundle name.
 - CI: `.github/workflows/ci.yml`, on push to `main` and on pull requests. Job `check` on
   `ubuntu-latest`: install nix, cache the pnpm store, `pnpm install --frozen-lockfile`,
@@ -77,7 +77,7 @@ load and smoke each one by hand. Signing and store accounts wait for M8 alpha: t
   `safari` on `macos-15`: install nix, install, `build:safari`, `scripts/safari-xcode.sh --xcodebuild`,
   upload the `.app`. `actionlint` joins `flake.nix` so the workflow is linted locally.
 - ADR 0009 records the target matrix, the gecko id, the generated-not-committed Xcode project,
-  and the unsigned-until-M8 stance.
+  and the stance of no Developer ID or store signing until M8.
 - Roadmap: M4 rewritten to what shipped; signing bullets move to M8; decision 7 resolved.
 
 ## Left to the builder

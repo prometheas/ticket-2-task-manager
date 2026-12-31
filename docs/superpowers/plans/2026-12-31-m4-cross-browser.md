@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** One commit yields unsigned Chrome, Firefox and Safari builds, CI proves it on every push and pull request, and a manual checklist says how to load and smoke each browser.
+**Goal:** One commit yields Chrome, Firefox (unsigned) and Safari (ad-hoc signed, no Developer ID) builds, CI proves it on every push and pull request, and a manual checklist says how to load and smoke each browser.
 
 **Architecture:** The WXT manifest becomes a per-browser function (`buildManifest`) living in `utils/manifest.ts`; build scripts target `chrome`, `firefox` and `safari`. A shell script runs Apple's `safari-web-extension-packager` on the Safari output into a git-ignored `apps/safari` and, optionally, builds the app unsigned with `xcodebuild`. A GitHub Actions workflow runs checks and the three builds on Linux and the Safari packaging on macOS. Docs and an ADR record the state.
 
@@ -126,7 +126,7 @@ git commit -m "feat(extension): per-browser manifest and firefox/safari builds" 
 
 **Interfaces:**
 - Consumes: `apps/extension/.output/safari-mv2` from Task 1's `build:safari`.
-- Produces: `scripts/safari-xcode.sh [--xcodebuild]`, run from any cwd (it resolves the repo root from its own path). Generates `apps/safari/Ticket to Task/Ticket to Task.xcodeproj`. With `--xcodebuild`, produces `apps/safari/build/Build/Products/Debug/Ticket to Task.app`. Exit codes: `0` success; `1` when the Safari output folder is missing, when not on macOS, when no packager is found, or when `xcodebuild` fails (its license message is printed and the script adds one line: `Accept the Xcode license first: sudo xcodebuild -license accept`).
+- Produces: `scripts/safari-xcode.sh [--xcodebuild]`, run from any cwd (it resolves the repo root from its own path). Generates `apps/safari/Ticket to Task/Ticket to Task.xcodeproj`. With `--xcodebuild`, produces `apps/safari/build/Build/Products/Debug/Ticket to Task.app`. Exit codes: `0` success; `1` when the Safari output folder is missing, when not on macOS, when no packager is found, or when `xcodebuild` fails (its license message is printed and the script adds one line: `If the output above mentions the Xcode license: sudo xcodebuild -license accept`).
 
 - [ ] **Step 1: Write the script**
 
@@ -138,7 +138,7 @@ git commit -m "feat(extension): per-browser manifest and firefox/safari builds" 
 4. `DEV="$(xcode-select -p)"`; `PACKAGER="$DEV/usr/bin/safari-web-extension-packager"`; if not executable, try `$DEV/usr/bin/safari-web-extension-converter`; if neither: print `No Safari web extension packager under $DEV; install Xcode.` and exit 1. (Direct paths on purpose: `xcrun` refuses to run before the Xcode license is accepted, the packager itself does not.)
 5. `mkdir -p "$OUT"`; run `"$PACKAGER" "$SRC" --project-location "$OUT" --app-name "Ticket to Task" --bundle-identifier io.github.prometheas.ticket2task --macos-only --swift --copy-resources --no-open --no-prompt --force`.
 6. Print the project path.
-7. If any argument is `--xcodebuild` (scan all of `"$@"`, so a `--` that pnpm forwards is harmless): run `"$DEV/usr/bin/xcodebuild" -project "$OUT/Ticket to Task/Ticket to Task.xcodeproj" -scheme "Ticket to Task" -configuration Debug -derivedDataPath "$OUT/build" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build`. If it fails, print `Accept the Xcode license first: sudo xcodebuild -license accept` (that is the usual cause on a fresh machine) and exit 1. On success print the `.app` path.
+7. If any argument is `--xcodebuild` (scan all of `"$@"`, so a `--` that pnpm forwards is harmless): run `"$DEV/usr/bin/xcodebuild" -project "$OUT/Ticket to Task/Ticket to Task.xcodeproj" -scheme "Ticket to Task" -configuration Debug -derivedDataPath "$OUT/build" CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO DEVELOPMENT_TEAM="" build`. If it fails, print `If the output above mentions the Xcode license: sudo xcodebuild -license accept` and exit 1. On success print the `.app` path.
 
 Head comment: what the script does, that the project is generated and git-ignored, and that signing is out of scope until M8.
 
@@ -150,7 +150,7 @@ Expected: exit 0; listing shows `Ticket to Task.xcodeproj`, `Ticket to Task`, `T
 - [ ] **Step 3: Run with the build step on this host**
 
 Run: `bash scripts/safari-xcode.sh --xcodebuild; echo "exit $?"`
-Expected on this host (license not accepted): Apple's license message, then the script's `Accept the Xcode license first: sudo xcodebuild -license accept`, `exit 1`. On a host with the license accepted: `exit 0` and the `.app` path. Record which you saw in the report.
+Expected on this host (license not accepted): Apple's license message, then the script's `If the output above mentions the Xcode license: sudo xcodebuild -license accept`, `exit 1`. On a host with the license accepted: `exit 0` and the `.app` path. Record which you saw in the report.
 
 - [ ] **Step 4: Ignore the output, add the root script, confirm git sees no generated files**
 
@@ -201,7 +201,7 @@ Expected: a version line (1.7.x).
   8. `nix develop -c pnpm build:all`
   9. three `actions/upload-artifact@v4` steps, names `chrome-mv3`, `firefox-mv2`, `safari-mv2`, paths `apps/extension/.output/<name>`.
 - Job `safari`, `runs-on: macos-15`, `timeout-minutes: 45`:
-  1. checkout; 2. install nix (same action); 3. `nix develop -c pnpm install --frozen-lockfile`; 4. `nix develop -c pnpm build:safari`; 5. `bash scripts/safari-xcode.sh --xcodebuild`; 6. `actions/upload-artifact@v4` name `safari-app`, path `apps/safari/build/Build/Products/Debug/Ticket to Task.app`.
+  1. checkout; 2. install nix (same action); 3. `nix develop -c pnpm install --frozen-lockfile`; 4. `nix develop -c pnpm build:safari`; 5. `bash scripts/safari-xcode.sh --xcodebuild` (ad-hoc signed, no Developer ID); 6. `actions/upload-artifact@v4` name `safari-app`, path `apps/safari/build/Build/Products/Debug/Ticket to Task.app`.
 
 - [ ] **Step 3: Lint**
 
@@ -231,7 +231,7 @@ The workflow cannot run before the branch is pushed; the controller verifies it 
 
 - [ ] **Step 1: ADR 0009**
 
-Same shape as `docs/adr/0008-credential-storage.md` (Status `Accepted, 2026-12-31`, Context, Decision, Consequences), under 40 lines. Decision bullets: WXT default targets (MV3 Chrome, MV2 Firefox and Safari); gecko id `ticket-2-task-manager@prometheas.github.io`, `strict_min_version` 128.0, `data_collection_permissions.required: ['none']` (AMO requires the declaration for new extensions since 2025-11-03; the extension sends nothing to its developer); Safari Xcode project generated by `scripts/safari-xcode.sh` into git-ignored `apps/safari`, never committed; builds unsigned until M8 (user decision 2026-12-31, roadmap decision 7); CI builds all three and packages Safari on macOS. Consequences: unsigned Firefox builds load only as temporary add-ons (or in Developer Edition/Nightly with signatures off); the Safari app runs only with "Allow unsigned extensions" on the machine that built it; the sources zip for AMO is not yet rebuildable (workspace packages). Add the line to `docs/adr/README.md`.
+Same shape as `docs/adr/0008-credential-storage.md` (Status `Accepted, 2026-12-31`, Context, Decision, Consequences), under 40 lines. Decision bullets: WXT default targets (MV3 Chrome, MV2 Firefox and Safari); gecko id `ticket-2-task-manager@prometheas.github.io`, `strict_min_version` 128.0, `data_collection_permissions.required: ['none']` (AMO requires the declaration for new extensions since 2025-11-03; the extension sends nothing to its developer); Safari Xcode project generated by `scripts/safari-xcode.sh` into git-ignored `apps/safari`, never committed; no Developer ID or store signing until M8, Safari ad-hoc signed (user decision 2026-12-31, roadmap decision 7); CI builds all three and packages Safari on macOS. Consequences: unsigned Firefox builds load only as temporary add-ons (or in Developer Edition/Nightly with signatures off); the Safari app runs only with "Allow unsigned extensions" on the machine that built it; the sources zip for AMO is not yet rebuildable (workspace packages). Add the line to `docs/adr/README.md`.
 
 - [ ] **Step 2: Smoke checklist**
 
@@ -245,9 +245,9 @@ Checks (identical list for each browser): 1 pill appears on DEMO-42; 2 panel ope
 
 - [ ] **Step 3: README, AGENTS.md, ROADMAP**
 
-- README Status: "M4 is implemented: unsigned Chrome, Firefox and Safari builds from one commit." Replace the "Firefox and Safari builds." line under "Not there yet" with "Signed builds and store listings." In "Try it", keep the Chrome steps and add one short paragraph each for Firefox and Safari pointing at `docs/SMOKE-CHECKLIST.md` for the load steps, naming `pnpm build:all` and `pnpm safari:xcode`.
+- README Status: "M4 is implemented: Chrome, Firefox and Safari builds from one commit (Firefox unsigned, Safari ad-hoc signed with no Developer ID)." Replace the "Firefox and Safari builds." line under "Not there yet" with "Signed builds and store listings." In "Try it", keep the Chrome steps and add one short paragraph each for Firefox and Safari pointing at `docs/SMOKE-CHECKLIST.md` for the load steps, naming `pnpm build:all` and `pnpm safari:xcode`.
 - AGENTS.md: Commands block gains `pnpm build:firefox`, `pnpm build:safari`, `pnpm build:all`, `pnpm safari:xcode` (with the `--xcodebuild` form Task 2 confirmed and the license requirement); remove the sentence saying `build:firefox`/`build:safari` are not present yet. Layout gains `.github/workflows/ci.yml`, `scripts/safari-xcode.sh`, `apps/safari/ (generated, ignored)`, `docs/SMOKE-CHECKLIST.md`. Toolchain: the Safari line names the packager, that the script calls it by path under `xcode-select -p`, and that `xcodebuild` needs the license. Add a short "CI" paragraph: what runs where, artifact names, and that `nix develop -c actionlint` lints the workflow.
-- ROADMAP M4: rewrite the bullets to what shipped (per-browser manifest with gecko id; Safari project via `scripts/safari-xcode.sh`, unsigned; CI on Linux plus macOS packaging; checklist in `docs/SMOKE-CHECKLIST.md`), deliverable line ending `(built 2026-12-31; hand smoke on Firefox and Safari pending)`. Move "AMO signing for self-distribution" and "Apple Developer account, code signing" into M8's first bullet. Decision 7: move from "Still open" to the settled list as `7. **Unsigned builds until M8** (2026-12-31). Apple Developer program and AMO signing are decided at M8 alpha; M4 ships temporary add-ons and an unsigned Safari app.` Renumber nothing else.
+- ROADMAP M4: rewrite the bullets to what shipped (per-browser manifest with gecko id; Safari project via `scripts/safari-xcode.sh`, ad-hoc signed (no Developer ID); CI on Linux plus macOS packaging; checklist in `docs/SMOKE-CHECKLIST.md`), deliverable line ending `(built 2026-12-31; hand smoke on Firefox and Safari pending)`. Move "AMO signing for self-distribution" and "Apple Developer account, code signing" into M8's first bullet. Decision 7: move from "Still open" to the settled list as `7. **No Developer ID or store signing until M8** (2026-12-31). Apple Developer program and AMO signing are decided at M8 alpha; M4 ships temporary add-ons and a Safari app that is ad-hoc signed (no Developer ID).` Renumber nothing else.
 
 - [ ] **Step 4: Verify links and commit**
 

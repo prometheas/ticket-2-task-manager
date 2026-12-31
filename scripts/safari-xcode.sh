@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Turn the WXT Safari build into an Xcode project with Apple's packager, and
-# with --xcodebuild also build the app unsigned. The project is generated into
-# apps/safari/ (git-ignored). Signing is out of scope until M8.
+# with --xcodebuild also build the app ad-hoc signed, no Developer ID. The project
+# is generated into apps/safari/ (git-ignored). Developer ID signing waits for M8.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -40,6 +40,7 @@ if [[ ! -x "$PACKAGER" ]]; then
 fi
 
 mkdir -p "$OUT"
+# The emitted app bundle id varies by Xcode version (see ADR 0009); it is fixed at M8 with an App ID.
 "${CLEAN[@]}" "$PACKAGER" "$SRC" \
   --project-location "$OUT" \
   --app-name "$APP" \
@@ -62,11 +63,12 @@ for arg in "$@"; do
       -scheme "$APP" \
       -configuration Debug \
       -derivedDataPath "$OUT/build" \
-      CODE_SIGNING_ALLOWED=NO \
+      CODE_SIGN_STYLE=Manual \
+      CODE_SIGN_IDENTITY=- \
       CODE_SIGNING_REQUIRED=NO \
-      CODE_SIGN_IDENTITY="" \
+      DEVELOPMENT_TEAM="" \
       build; then
-      echo "Accept the Xcode license first: sudo xcodebuild -license accept"
+      echo "If the output above mentions the Xcode license: sudo xcodebuild -license accept"
       exit 1
     fi
     echo "App: $OUT/build/Build/Products/Debug/$APP.app"
