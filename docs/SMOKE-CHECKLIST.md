@@ -22,7 +22,7 @@ Checks:
 
 1. The pill appears on DEMO-42.
 2. The panel opens with the ticket title and `full details`.
-3. "Settings" in the panel opens the options page in a tab.
+3. "Add one" in the panel (the gear icon once a task app exists) opens the options page in a tab.
 4. On the options page, choose "Add OmniFocus" with the URL scheme channel. Send from the panel:
    the browser asks to open OmniFocus.
 5. On the Jira account choose Edit, set an API token, reload the options page and choose Edit
@@ -45,7 +45,7 @@ Checks:
 
 1. The pill appears on DEMO-42.
 2. The panel opens with the ticket title and `full details`.
-3. "Settings" in the panel opens the options page in a tab.
+3. "Add one" in the panel (the gear icon once a task app exists) opens the options page in a tab.
 4. On the options page, choose "Add OmniFocus" with the URL scheme channel. Send from the panel:
    the browser asks to open OmniFocus (Firefox shows an OS prompt; this step is one of the most
    likely to differ).
@@ -69,7 +69,7 @@ Checks:
 
 1. The pill appears on DEMO-42.
 2. The panel opens with the ticket title and `full details`.
-3. "Settings" in the panel opens the options page in a tab. The Safari manifest has no
+3. "Add one" in the panel (the gear icon once a task app exists) opens the options page in a tab. The Safari manifest has no
    `open_in_tab` (WXT strips it), so confirm how Safari opens it.
 4. On the options page, choose "Add OmniFocus" with the URL scheme channel. Send from the panel:
    the browser asks to open OmniFocus (Safari shows an OS prompt; this step is one of the most
