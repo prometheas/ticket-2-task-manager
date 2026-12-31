@@ -16,6 +16,7 @@
     "build:all": "pnpm --filter @t2tm/extension build:all",
     "zip": "pnpm --filter @t2tm/extension zip",
     "demo": "node scripts/demo-server.mjs",
-    "e2e": "pnpm --filter @t2tm/extension e2e"
+    "e2e": "pnpm --filter @t2tm/extension e2e",
+    "safari:xcode": "bash scripts/safari-xcode.sh"
   }
 }
