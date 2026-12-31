@@ -20,6 +20,7 @@
             pkgs.git
             pkgs.gh                 # GitHub CLI: issues, PRs, HTTPS credential helper
             pkgs.playwright-driver.browsers  # Chromium for extension smoke tests
+            pkgs.actionlint         # lints .github/workflows locally
           ];
 
           # Point npm `playwright` at nix-provided browsers instead of downloading.
