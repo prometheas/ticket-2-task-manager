@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { fakeSink, fakeSource } from '../testing/fakes';
 import type { TaskSink } from '../src/contracts/sink';
 import type { TicketSource } from '../src/contracts/source';
 import { detect } from '../src/engine/detect';
@@ -99,6 +100,20 @@ describe('Registry', () => {
       'https://shared.example/*',
       'https://other.example/*',
     ]);
+  });
+
+  it('permissionRules adds sink hosts after source hosts, deduplicated', () => {
+    const registry = new Registry()
+      .addSource({ ...fakeSource, hosts: ['https://tickets.example/*', 'https://shared.example/*'] })
+      .addSink({ ...fakeSink, id: 'api-sink', hosts: ['https://shared.example/*', 'https://api.tasks.example/*'] })
+      .addSink(fakeSink);
+
+    expect(registry.permissionRules()).toEqual([
+      'https://tickets.example/*',
+      'https://shared.example/*',
+      'https://api.tasks.example/*',
+    ]);
+    expect(registry.hostRules()).toEqual(['https://tickets.example/*', 'https://shared.example/*']);
   });
 
   it('skips a source whose detect throws', () => {

@@ -12,3 +12,4 @@ Each record gives its status, context, decision and consequences.
 - [0007: Page half executes open-url](0007-page-executes-open-url.md)
 - [0008: Credential storage](0008-credential-storage.md)
 - [0009: Build targets and packaging](0009-build-targets-and-packaging.md)
+- [0010: Sinks declare the origins they call](0010-sink-host-rules.md)
