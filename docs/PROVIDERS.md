@@ -15,9 +15,9 @@ do not say. Copy the nearest existing provider and change it.
 | Tests | `packages/providers/test/` |
 
 A provider touches only `packages/providers` plus its registry entry
-([roadmap](ROADMAP.md), M5). The demo fake, e2e test and docs below come with it, but no code in
-`packages/core` or `apps/extension` may change or name your provider. The options page, panel and
-manifest are built from what the provider declares. If you find you need a core change, the
+([roadmap](ROADMAP.md), M5). The demo fake, e2e test (in `apps/extension/e2e/`) and docs below
+come with it, but no app code and nothing in `packages/core` may change or name your provider. The
+options page, panel and manifest are built from what the provider declares. If you find you need a core change, the
 contract is wrong: fix the contract, with its own tests and an [ADR](adr/README.md).
 
 No `chrome.*`, `browser.*` or storage in a provider. Network goes through `ctx.fetch`, secrets
@@ -44,6 +44,12 @@ hosts: ['https://github.com/*', 'http://localhost/*', 'http://127.0.0.1/*'],
 ```
 
 The two local rules let the demo server stand in for your tracker.
+
+A source has no permission-only list like a sink's. An API on another origin works without one only
+if it allows cross-origin calls: `api.github.com` is not in GitHub's `hosts` and answers with
+`Access-Control-Allow-Origin: *`. Adding an API origin to `hosts` also injects the content script
+there, so an API without CORS headers currently needs a core change, as sinks did in
+[ADR 0010](adr/0010-sink-host-rules.md).
 
 `settings` is a list of `FieldSpec` ([`fields.ts`](../packages/core/src/contracts/fields.ts)),
 stored per tracker account and read as `ctx.account?.settings.<key>`. `ctx.account` is absent
@@ -75,8 +81,10 @@ return {
 
 ### `readPage`
 
-Query `doc` for what the page shows, usually the title and status. Give several selectors, newest
-page layout first, and leave a field out when it is missing or empty:
+Query `doc` for what the page shows, usually the title and status. A selector list can cover
+several page layouts, but its order gives no priority: `querySelector('a, b')` returns the first
+match in document order. So each selector must match only the right element; if you need priority,
+query them one at a time. Leave a field out when it is missing or empty:
 
 ```ts
 const TITLE = 'bdi.js-issue-title, [data-testid="issue-title"], h1 bdi';
@@ -106,15 +114,20 @@ already come from `detect`.
 it an `externalId`: a tracker account is keyed by source, instance and that id
 ([ADR 0005](adr/0005-account-identity-and-credential-refs.md)).
 
-Limitation: the extension calls `identify` with no account (`apps/extension/utils/handlers.ts`),
-so `ctx.account` is absent and `ctx.credential` returns `null`. Only a browser session can
-identify anyone today. Jira does that; `githubIssues.connector.identify` needs a token, so in the
-running extension it returns `null`.
+The extension passes `identify` the tracker account already stored for that instance, if any. On
+the first sighting of a site there is none, so `ctx.account` is absent and `ctx.credential` returns
+`null`: `identify` must cope without one. A browser session still works then (Jira); GitHub, which
+needs a token, returns `null`. Once the account exists and a token is saved, the next visit
+identifies through it.
 
 ## A sink
 
 A `TaskSink` ([`sink.ts`](../packages/core/src/contracts/sink.ts)) declares `id`, `name`,
 `settings`, `capabilities`, optional `hosts`, and `delivery`, `send` and optional `verify`.
+`send` takes a `TaskDraft` ([`task.ts`](../packages/core/src/domain/task.ts)) and a `SinkAccount`
+([`account.ts`](../packages/core/src/domain/account.ts)), and returns a `SendResult`
+([`results.ts`](../packages/core/src/contracts/results.ts)). Read your settings as
+`account.settings.<key>`.
 
 ### `settings` and channels
 
@@ -130,7 +143,8 @@ The form shows every field whatever the channel, so say in `help` which channel 
 
 ### `capabilities` and shaping
 
-`SinkCapabilities` says what the app can take. The panel hides inputs the sink cannot use, and
+`SinkCapabilities` says what the app can take. `false` means unsupported; declare support with the
+shape, for example `note: {}` (no length limit) or `priority: { levels: 3 }` (or `4`). The panel hides inputs the sink cannot use, and
 `deliver` passes the draft through `shapeDraft`
 ([`deliver.ts`](../packages/core/src/engine/deliver.ts)) before `send`:
 
@@ -150,7 +164,9 @@ The form shows every field whatever the channel, so say in `help` which channel 
 
 So `send` maps what it gets and does not re-check capabilities. Declaring `note: false` with
 `url: 'in-note'` is rejected by the contract kit. `dueDate.time` has no effect yet (dates carry no
-time), and nothing in the extension calls `project.options`, so declare `'free-text'`.
+time), and nothing in the extension calls `project.options`, so declare `'free-text'`. `project` is
+then a name as typed: if your app needs a project id, look it up by name in `send`. `priority`
+arrives as `low`, `medium` or `high` whatever `levels` says; map it to your app's scale.
 
 ### `delivery`, `send` and `SendResult`
 
@@ -338,5 +354,6 @@ Payload keys (`reminderPayload` in `apple-reminders.ts`):
 | `url` | the ticket URL |
 | `tags` | list of strings |
 
-As written, the recipe files every reminder in the list picked in step 2 and does not read `list`.
+As written, the recipe files every reminder in the list picked in step 2. On the Shortcut channel
+the `list` key, and so the **Default list** setting and the task's project, are ignored.
 The first run from the extension asks you to allow it to open Shortcuts.
