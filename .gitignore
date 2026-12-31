@@ -39,6 +39,7 @@ jspm_packages
 # build
 .output/
 .wxt/
+apps/safari/
 node_modules/
 *.tsbuildinfo
 .DS_Store
