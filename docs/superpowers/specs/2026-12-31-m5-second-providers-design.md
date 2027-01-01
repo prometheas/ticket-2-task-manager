@@ -217,3 +217,65 @@ Regular expressions for the XML; the exact wording of notices not pinned above; 
 GitHub page looks; test fixture content; where in README the new steps sit; whether the options
 page needs a hint that `server`, `appleId` and `appPassword` matter only for the CalDAV channel
 (OmniFocus solves this with help text; do the same).
+
+## Addendum, 2027-01-01: origin stamp on delivered reminders
+
+### Intent
+
+The user wants reminders to stay linked to the tickets they came from, so a later milestone can
+scan what the extension manages, ask the tracker what changed (status, new comments, edits) and
+tell the user. Decided with the user: sync is **alert-only**. Sync never rewrites, completes or
+deletes a reminder, and never writes to the tracker. The stamp ships with M5 (this PR); the scan
+and the alerts are M6 work and wait for the real iCloud round-trip test.
+
+### Approaches
+
+- Parse the ticket key back out of the reminder's URL. Free, but fragile (custom hosts, GitHub
+  pull URLs, edited notes) and tells nothing about when the reminder was made.
+- Stamp the VTODO with `X-` properties (RFC 5545 allows private properties). Needs the sink to
+  know the ticket, which the draft does not carry today. Chosen: explicit, cheap, and the
+  generic shape every future sink with free-form metadata can reuse.
+- Derive the UID from the ticket so a second send fails with 412. Rejected for now: whether a
+  ticket may have two reminders is M6's dedupe decision (ROADMAP), and the stamp makes duplicates
+  detectable anyway. UID stays `t2tm-<uuid>`.
+
+### Core
+
+- `TaskOrigin { source: string; instance: string; key: string; fetchedAt: string }` in
+  `packages/core/src/domain/task.ts`, exported from `@t2tm/core`. `fetchedAt` is the ticket's
+  ISO 8601 `fetchedAt`: the tracker state the reminder reflects, which is what a later scan
+  compares with the tracker's "updated" time.
+- `TaskDraft.origin?: TaskOrigin`. `buildDraft` fills it from the ticket. `shapeDraft` and the
+  draft editor keep it (both spread the draft). A draft built without a ticket, such as a template
+  preview, has none.
+
+### Reminders sink
+
+- `vtodo()` writes, right after `DTSTAMP` and only when `draft.origin` is set:
+  `X-T2TM-SOURCE`, `X-T2TM-INSTANCE`, `X-T2TM-TICKET` (TEXT values, escaped like every other
+  TEXT) and `X-T2TM-SYNCED` (the origin's `fetchedAt` as a UTC `DATE-TIME`, same shape as
+  `DTSTAMP`). Names are ours (`T2TM`), so no server interprets them.
+- The Shortcut channel gets no stamp: the Shortcuts "Add New Reminder" action has no custom
+  fields, and the extension cannot read reminders back through a URL scheme. Sync over the
+  Shortcut channel is a non-goal; the notes keep the ticket URL as before.
+
+### Probe script
+
+The user-run iCloud probe moves into the repo as `scripts/icloud-caldav-probe.sh` so anyone can
+answer "does my iCloud expose Reminders over CalDAV, and does it keep our stamp?". After listing
+the VTODO-capable collections it offers a round trip: with explicit confirmation it PUTs one
+stamped VTODO into the first reminder list, GETs it back, reports whether every `X-T2TM-` line
+survived, then DELETEs it. It reads the password with `read -s`, never echoes it, and writes
+nothing without the confirmation.
+
+### Tests and docs
+
+- Core: `buildDraft` sets `origin` from the ticket; `shapeDraft` keeps it under a sink that strips
+  everything else.
+- Providers: `vtodo` with an origin emits the four lines in order and escapes them; without one it
+  emits none; the CalDAV deliver test asserts the PUT body carries `X-T2TM-TICKET`.
+- e2e (matrix): the stored bodies contain `X-T2TM-SOURCE:github` / `X-T2TM-TICKET:octo/demo#7`
+  and `X-T2TM-SOURCE:jira` / `X-T2TM-TICKET:DEMO-42`.
+- ADR 0011 records the stamp and the alert-only rule. `docs/PROVIDERS.md` names the stamp in the
+  sink section. ROADMAP: M5 gains the stamp, M6 gains "ticket sync, alert-only", decision 10
+  settles alert-only. README mentions the probe script next to the CalDAV caveat.
