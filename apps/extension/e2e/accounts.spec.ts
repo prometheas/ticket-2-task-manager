@@ -112,3 +112,17 @@ test('an API token is stored as a secret', async () => {
   expect(await page.content()).not.toContain(TOKEN);
   await expect(page.locator('input[type="password"]')).toHaveCount(0);
 });
+
+test('a GitHub site added without a token says its identity is not known', async () => {
+  await page.goto(options);
+  await page.getByRole('button', { name: 'Add GitHub site' }).click();
+  await page.getByLabel('Site address').fill(FIRST);
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
+
+  await expect(page.getByRole('status')).toContainText(
+    `Added GitHub · ${FIRST}. Identity not known yet.`,
+  );
+  await expect(cards().filter({ hasText: 'GitHub' })).toContainText(
+    'Identity not known when last seen',
+  );
+});

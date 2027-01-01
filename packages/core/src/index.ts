@@ -3,7 +3,7 @@ export { trackerAccountKey } from './domain/account';
 export type { CredentialRef, CredentialStore } from './domain/credentials';
 export { MemoryCredentialStore } from './domain/credentials';
 export type { Identity } from './domain/identity';
-export type { TaskDraft } from './domain/task';
+export type { TaskDraft, TaskOrigin } from './domain/task';
 export type { Fidelity, PriorityLevel, Ticket } from './domain/ticket';
 export { TICKET_KEYS } from './domain/ticket';
 

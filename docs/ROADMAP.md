@@ -42,9 +42,12 @@ Goals: TypeScript; Chrome, Firefox, Safari; provider-neutral interfaces; many ti
 - Deliverable: three installable builds from one commit, without Developer ID or store signing. (built 2026-12-31; hand smoke on Firefox and Safari pending)
 
 ### M5. Second provider on each side (proves neutrality)
-- Second tracker: GitHub Issues or Linear (pick by your real use). Second task app: Things 3 (URL scheme), Todoist (REST), or Reminders is out (no web API).
-- Rule: adding a provider touches only `packages/providers/<name>` plus a registry entry. If core changes, the contract was wrong; fix the contract.
-- Deliverable: 2x2 matrix working, provider authoring guide in docs.
+- Second tracker: GitHub Issues (`sources/github-issues.ts`): issue and pull request pages on github.com, optional fine-grained token.
+- Second task app: Apple Reminders (`sinks/apple-reminders.ts`), with a Shortcuts bridge channel and an iCloud CalDAV channel. The real-account probe showed CalDAV reaches only legacy copies of upgraded lists (decision 5).
+- Rule: adding a provider touches only `packages/providers/<name>` plus a registry entry. If core changes, the contract was wrong; fix the contract. It did once: `TaskSink.hosts` lets api sinks declare the origins they call (ADR 0010).
+- Demo server fakes GitHub and CalDAV (`scripts/demo/`), so providers can be tried without real accounts. e2e proves GitHub and Jira to Reminders over CalDAV; the smoke checklist covers Jira and GitHub to OmniFocus, and Jira to Reminders through the Shortcut, by hand.
+- CalDAV reminders carry an origin stamp (ADR 0011) for the M6 sync scan.
+- Deliverable: 2x2 matrix working, provider authoring guide in `docs/PROVIDERS.md`. (built 2026-12-31; real iCloud probe done 2027-01-01, hand smoke pending)
 
 ### M6. UX hardening
 - Detection beyond detail page: boards, quick-view overlays, list pages (MutationObserver, SPA route changes). Was the predecessor's known limitation.
@@ -52,6 +55,7 @@ Goals: TypeScript; Chrome, Firefox, Safari; provider-neutral interfaces; many ti
 - Keyboard shortcut, context menu entry, accessibility pass.
 - Permission minimization: optional host permissions requested per account.
 - Custom Jira hosts (Data Center) with optional host permissions and dynamic content-script registration.
+- Ticket sync, alert-only: scan stamped reminders, ask the tracker what changed (status, comments, edits), tell the user; never rewrites a reminder or the tracker. CalDAV cannot read upgraded iCloud Reminders (decision 5), so the scan needs another read path: EventKit through the Safari app's native host, or a Shortcut that exports the stamped reminders. Design it with M6.
 - Deliverable: feature-complete alpha candidate.
 
 ### M7. Quality and trust
@@ -78,11 +82,16 @@ Settled (1 to 5 during the spike, branch `spike/3-ux-prototype`, see `docs/SPIKE
 2. **UI layer: React** (2026-12-22). Shared components across content script, popup and options worked; revisit only if bundle size bites.
 3. **Repo shape: pnpm monorepo** (2026-12-22). `packages/core`, `packages/providers`, `apps/extension`.
 4. **First pair: Jira Cloud + OmniFocus via URL scheme** (2026-12-29). Mail Drop stays as the second OmniFocus channel.
-5. **Apple Reminders ships via a Shortcuts bridge in alpha** (2026-12-30), with a signed `.shortcut` for one-click import. iCloud CalDAV is the candidate for the real integration; decide by M5.
+5. **CalDAV does not reach upgraded iCloud Reminders** (2026-12-31 design, settled 2027-01-01 by a real-account probe). Apple Reminders ships with two channels, the Shortcuts bridge (default) and iCloud CalDAV. On the probed account every list on `caldav.icloud.com` was a legacy copy of an upgraded list, named with a trailing warning sign and holding only Apple's placeholders ("The creator of this list has upgraded these reminders.", "Where are my reminders?"). A stamped VTODO PUT into one was accepted (201) and read back with every `X-T2TM-` property intact, but it lands in the copy, not in the Reminders app. The Shortcut channel is the only working path to Reminders. What becomes of the CalDAV channel is settled in 11.
 
 <!-- separate list, so that the number 7 is kept -->
 
 7. **No Developer ID or store signing until M8** (2026-12-31). Apple Developer program and AMO signing are decided at M8 alpha; M4 ships temporary add-ons (Firefox unsigned) and a Safari app that is ad-hoc signed (no Developer ID).
+
+<!-- separate list, so that the number 10 is kept -->
+
+10. **Sync is alert-only** (2027-01-01). Reminders are never completed, rewritten or deleted by sync; the tracker is never written.
+11. **CalDAV channel is guarded, then removed** (2027-01-01). Test and send refuse legacy lists (names ending in the warning sign). The channel is removed when the native Reminders channel lands in M6.
 
 Still open:
 

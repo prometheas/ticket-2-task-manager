@@ -25,6 +25,12 @@ const MAXIMAL_DRAFT: TaskDraft = {
   project: 'Inbox',
   flagged: true,
   priority: 'high',
+  origin: {
+    source: 'fake',
+    instance: 'fake.test',
+    key: 'ABC-1',
+    fetchedAt: '2027-01-01T00:00:00.000Z',
+  },
 };
 
 export function sinkContract(sink: TaskSink, fx: SinkFixtures): void {

@@ -49,7 +49,7 @@ export function TrackerCard({ account, sinks, templates, notify }: Props) {
           <div className="small muted">
             {identity
               ? [identity.name, identity.email].filter(Boolean).join(' · ')
-              : 'Identity unknown (not signed in when last seen)'}
+              : 'Identity not known when last seen'}
           </div>
           <div className="small muted">
             Last seen {relativeTime(account.lastSeenAt ?? account.discoveredAt, new Date())}

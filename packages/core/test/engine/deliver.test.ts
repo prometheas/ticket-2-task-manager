@@ -26,6 +26,16 @@ const inNoteCaps: SinkCapabilities = {
   priority: false,
 };
 
+const stripAll: SinkCapabilities = {
+  note: false,
+  url: false,
+  dueDate: false,
+  tags: false,
+  project: false,
+  flag: false,
+  priority: false,
+};
+
 const draft: TaskDraft = {
   title: 'Fix the bug',
   note: 'Steps to reproduce',
@@ -187,6 +197,11 @@ describe('shapeDraft', () => {
 
   test('priority levels pass the draft priority through unchanged', () => {
     expect(shape({ priority: { levels: 3 } }, { priority: 'low' }).priority).toBe('low');
+  });
+
+  test('keeps the origin when it strips everything else', () => {
+    const origin = { source: 'jira', instance: 'x.test', key: 'A-1', fetchedAt: '2026-01-01T00:00:00Z' };
+    expect(shapeDraft({ ...draft, origin }, stripAll).origin).toEqual(origin);
   });
 
   test('never mutates the input', () => {

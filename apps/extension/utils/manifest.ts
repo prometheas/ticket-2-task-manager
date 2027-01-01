@@ -8,6 +8,8 @@ export function manifestMatches(rules: readonly HostRule[]): string[] {
 }
 
 export const MATCHES: string[] = manifestMatches(registry.hostRules());
+/** Host permissions: MATCHES plus sink origins, where no content script runs. */
+export const PERMISSIONS: string[] = manifestMatches(registry.permissionRules());
 
 /** The manifest for one build target. Only Firefox needs extra keys. */
 export function buildManifest({ browser }: { browser: string; manifestVersion: 2 | 3 }): UserManifest {
@@ -16,7 +18,7 @@ export function buildManifest({ browser }: { browser: string; manifestVersion: 2
     short_name: 'Ticket2Task',
     description: 'Send the ticket on this page to your task app.',
     permissions: ['storage'],
-    host_permissions: MATCHES,
+    host_permissions: PERMISSIONS,
     ...(browser === 'firefox' && {
       browser_specific_settings: {
         gecko: {

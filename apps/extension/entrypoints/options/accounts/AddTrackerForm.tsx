@@ -3,6 +3,16 @@ import { instanceAllowed, normalizeInstance } from '@/utils/account-form';
 import { registry } from '@/utils/registry';
 import { request, type Notify } from './request';
 
+/** The host rules worth showing: all but the demo server's. */
+function remoteRules(rules: readonly string[]): string[] {
+  return rules.filter((rule) => !/localhost|127\.0\.0\.1/.test(rule));
+}
+
+/** `https://*.atlassian.net/*` as `*.atlassian.net`. */
+function exampleHost(rules: readonly string[]): string | undefined {
+  return remoteRules(rules)[0]?.replace(/^https?:\/\//, '').replace(/\/.*$/, '');
+}
+
 /** Adds a site before any ticket on it has been opened. */
 export function AddTrackerForm({ notify }: { notify: Notify }) {
   const id = useId();
@@ -24,9 +34,10 @@ export function AddTrackerForm({ notify }: { notify: Notify }) {
     e.preventDefault();
     const instance = normalizeInstance(host);
     if (!instance) return notify({ text: 'Enter a site address.', kind: 'error' });
-    if (!instanceAllowed(instance, registry.source(sourceId).hosts)) {
+    const source = registry.source(sourceId);
+    if (!instanceAllowed(instance, source.hosts)) {
       return notify({
-        text: 'Only Atlassian Cloud sites (*.atlassian.net) are supported for now.',
+        text: `${source.name} sites must match ${remoteRules(source.hosts).join(', ')}.`,
         kind: 'error',
       });
     }
@@ -36,7 +47,7 @@ export function AddTrackerForm({ notify }: { notify: Notify }) {
     setBusy(false);
     if (!reply) return;
     const { label, identity } = reply.account;
-    notify({ text: identity ? `Added ${label}` : `Added ${label}. Not signed in there yet.` });
+    notify({ text: identity ? `Added ${label}` : `Added ${label}. Identity not known yet.` });
     if (form.current === submitted) open(null);
   }
 
@@ -65,7 +76,7 @@ export function AddTrackerForm({ notify }: { notify: Notify }) {
               onChange={(e) => setHost(e.target.value)}
               autoFocus
             />
-            <span className="small muted">e.g. acme.atlassian.net</span>
+            <span className="small muted">e.g. {exampleHost(registry.source(sourceId).hosts)}</span>
           </div>
           <div className="row" style={{ justifyContent: 'flex-end' }}>
             <button type="button" className="btn" onClick={() => open(null)}>

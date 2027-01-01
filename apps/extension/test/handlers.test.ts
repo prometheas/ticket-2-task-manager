@@ -232,6 +232,109 @@ describe('account:ensure', () => {
     expect(await trackerAccounts.getValue()).toHaveLength(2);
   });
 
+  it('identifies with the token stored on the account', async () => {
+    const ref = await new LocalCredentialStore().set('github_pat_x');
+    const github: TrackerAccount = {
+      ...trackerAccount,
+      sourceId: 'github',
+      instance: 'github.com',
+      credentials: { token: ref },
+    };
+    await trackerAccounts.setValue([github]);
+    const user = { id: 1, login: 'octocat', avatar_url: 'https://x.test/a.png' };
+    const fetchStub = vi.fn<typeof fetch>(respond(user));
+
+    const reply = await setup({ fetch: fetchStub }).handle({
+      type: 'account:ensure',
+      sourceId: 'github',
+      instance: 'github.com',
+    });
+
+    expect(fetchStub.mock.calls[0]?.[0]).toBe('https://api.github.com/user');
+    expect(new Headers(fetchStub.mock.calls[0]?.[1]?.headers).get('Authorization')).toBe(
+      'Bearer github_pat_x',
+    );
+    expect(reply).toEqual({
+      discovered: false,
+      account: {
+        ...github,
+        identity: { name: 'octocat', externalId: '1', avatarUrl: user.avatar_url },
+        lastSeenAt: NOW.toISOString(),
+      },
+    });
+  });
+
+  it('prefers the browser session over a stored token', async () => {
+    const apiToken = await new LocalCredentialStore().set('tok');
+    const other = {
+      ...trackerAccount,
+      identity: { name: 'Other', externalId: 'zzz' },
+      settings: { email: 'other@x' },
+      credentials: { apiToken },
+    };
+    await trackerAccounts.setValue([other]);
+    const fetchStub = vi.fn<typeof fetch>(respond(myself));
+
+    await expect(setup({ fetch: fetchStub }).handle(msg)).resolves.toMatchObject({
+      discovered: true,
+      account: { identity },
+    });
+    expect(fetchStub).toHaveBeenCalledOnce();
+    expect(new Headers(fetchStub.mock.calls[0]?.[1]?.headers).has('Authorization')).toBe(false);
+  });
+
+  it('keeps the account whose token names another user', async () => {
+    const token = await new LocalCredentialStore().set('github_pat_b');
+    const github: TrackerAccount = {
+      ...trackerAccount,
+      sourceId: 'github',
+      instance: 'github.com',
+      identity: { name: 'a', externalId: '1' },
+      credentials: { token },
+    };
+    await trackerAccounts.setValue([github]);
+
+    const reply = await setup({ fetch: respond({ id: 2, login: 'b' }) }).handle({
+      type: 'account:ensure',
+      sourceId: 'github',
+      instance: 'github.com',
+    });
+
+    const updated = {
+      ...github,
+      identity: { name: 'b', externalId: '2' },
+      lastSeenAt: NOW.toISOString(),
+    };
+    expect(reply).toEqual({ account: updated, discovered: false });
+    expect(await trackerAccounts.getValue()).toEqual([updated]);
+  });
+
+  it('identifies with the stored API token when the session is signed out', async () => {
+    const apiToken = await new LocalCredentialStore().set('tok');
+    const account = { ...trackerAccount, settings: { email: 'demo@x' }, credentials: { apiToken } };
+    await trackerAccounts.setValue([account]);
+    const fetchStub = vi.fn<typeof fetch>(async (_url, init) =>
+      new Headers(init?.headers).has('Authorization')
+        ? new Response(JSON.stringify(myself))
+        : new Response('{}', { status: 401 }),
+    );
+
+    await expect(setup({ fetch: fetchStub }).handle(msg)).resolves.toEqual({
+      account: { ...account, identity, lastSeenAt: NOW.toISOString() },
+      discovered: false,
+    });
+    expect(fetchStub).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not ask twice for an account with no credentials', async () => {
+    await trackerAccounts.setValue([trackerAccount]);
+    const fetchStub = vi.fn<typeof fetch>(async () => new Response('{}', { status: 401 }));
+
+    await setup({ fetch: fetchStub }).handle(msg);
+
+    expect(fetchStub).toHaveBeenCalledOnce();
+  });
+
   it('keeps the identified account when the user can no longer be identified', async () => {
     await trackerAccounts.setValue([{ ...trackerAccount, identity }]);
     const forbidden: typeof fetch = async () => new Response('{}', { status: 403 });

@@ -65,6 +65,11 @@ export class Registry {
     return [...new Set(this.sources().flatMap((source) => source.hosts))];
   }
 
+  /** Origins the extension needs permission for: what sources match plus what sinks fetch. */
+  permissionRules(): HostRule[] {
+    return [...new Set([...this.hostRules(), ...this.sinks().flatMap((sink) => sink.hosts ?? [])])];
+  }
+
   detect(
     url: string,
     instancesBySource: Record<string, readonly string[]>,

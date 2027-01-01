@@ -46,10 +46,20 @@ export function createHandlers(deps: HandlerDeps): Handlers {
     };
   }
 
-  async function identify(sourceId: string, instance: string): Promise<Identity | undefined> {
+  /** Who is signed in, and, when a stored account's credentials told, which account that was. */
+  async function identify(
+    sourceId: string,
+    instance: string,
+  ): Promise<{ identity?: Identity; accountId?: string }> {
     const { capabilities, connector } = registry.source(sourceId);
-    if (!capabilities.identity) return undefined;
-    return (await connector.identify?.(instance, ctxFor())) ?? undefined;
+    if (!capabilities.identity) return {};
+    // Session first: a stored token would hide that someone else is signed in to the browser.
+    const signedIn = await connector.identify?.(instance, ctxFor());
+    if (signedIn) return { identity: signedIn };
+    const [account] = accountsOn(await trackerAccounts.getValue(), sourceId, instance);
+    if (!account || Object.keys(account.credentials).length === 0) return {};
+    const identity = await connector.identify?.(instance, ctxFor(account));
+    return identity ? { identity, accountId: account.id } : {};
   }
 
   /** Accounts on a lowercase host, most recently seen first. */
@@ -107,15 +117,19 @@ export function createHandlers(deps: HandlerDeps): Handlers {
     'account:ensure': async ({ sourceId, instance: host }) => {
       const instance = host.toLowerCase();
       // Outside the lock: a slow tracker must not stall other account writes.
-      const identity = await identify(sourceId, instance);
+      const { identity, accountId } = await identify(sourceId, instance);
       return locked(async () => {
         const accounts = await trackerAccounts.getValue();
         const seenAt = deps.now().toISOString();
-        const found = findAccount(accounts, sourceId, instance, identity);
+        // Credentials belong to their account, whoever they name now. Matching by identity could
+        // add an account without them that then takes this one's place as most recently seen.
+        const owner = accounts.find((a) => a.id === accountId);
+        const found = owner ?? findAccount(accounts, sourceId, instance, identity);
         const account: TrackerAccount = found
           ? {
               ...found,
-              identity: found.identity?.externalId ? found.identity : (identity ?? found.identity),
+              identity:
+                !owner && found.identity?.externalId ? found.identity : (identity ?? found.identity),
               lastSeenAt: seenAt,
             }
           : {

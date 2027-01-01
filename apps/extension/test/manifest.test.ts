@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { MATCHES, buildManifest, manifestMatches } from '../utils/manifest';
+import { MATCHES, PERMISSIONS, buildManifest, manifestMatches } from '../utils/manifest';
+import { registry } from '../utils/registry';
 
 describe('manifestMatches', () => {
   it('strips ports and drops duplicates, keeping order', () => {
@@ -33,7 +34,20 @@ describe('buildManifest', () => {
       const m = buildManifest({ browser, manifestVersion: browser === 'chrome' ? 3 : 2 });
       expect(m.name).toBe('Ticket → Task');
       expect(m.permissions).toEqual(['storage']);
-      expect(m.host_permissions).toEqual(MATCHES);
+      expect(m.host_permissions).toEqual(PERMISSIONS);
     }
+  });
+
+  it('asks permission for sink hosts without running the content script there', () => {
+    expect(PERMISSIONS).toEqual(manifestMatches(registry.permissionRules()));
+    expect(buildManifest({ browser: 'chrome', manifestVersion: 3 }).host_permissions).toEqual(PERMISSIONS);
+    expect(MATCHES).toEqual(manifestMatches(registry.hostRules()));
+  });
+
+  it('may call iCloud CalDAV but never runs there', () => {
+    const icloud = 'https://caldav.icloud.com/*';
+    expect(PERMISSIONS).toContain(icloud);
+    expect(buildManifest({ browser: 'chrome', manifestVersion: 3 }).host_permissions).toContain(icloud);
+    expect(MATCHES).not.toContain(icloud);
   });
 });
