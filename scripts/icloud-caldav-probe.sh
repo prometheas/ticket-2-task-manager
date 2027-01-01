@@ -58,7 +58,7 @@ while IFS= read -r block; do
     FIRST_NAME=${name:-(no name)}
     FIRST_URL=${URL%/}/
   fi
-done <<< "$(printf '%s' "$XML" | awk '{gsub(/<response[ >]/, "\n<response>")}1' | { grep "comp name=[\"']VTODO[\"']" || true; })"
+done <<< "$(printf '%s' "$XML" | awk '{gsub(/<response[ >]/, "\n<response>")}1' | { grep -E "<comp [^>]*name=[\"']VTODO[\"']" || true; })"
 echo "Done. If no lists appear, or counts are 0 while the Reminders app has items, upgraded Reminders are not on CalDAV."
 [ -n "$FIRST_URL" ] || exit 0
 
