@@ -14,7 +14,8 @@ die() { echo "$*" >&2; exit 1; }
 read -r -p "Apple Account email: " USER
 read -r -s -p "App-specific password: " PW; echo
 AUTH="$USER:$PW"
-dav() { curl -sS -u "$AUTH" -X "$1" -H "Depth: $2" -H 'Content-Type: text/xml; charset=utf-8' --data "$3" "$4"; }
+# -q comes first in every curl call: a ~/.curlrc setting (verbose, trace, insecure) could expose the password.
+dav() { curl -q -sS -f -u "$AUTH" -X "$1" -H "Depth: $2" -H 'Content-Type: text/xml; charset=utf-8' --data "$3" "$4"; }
 
 # Drops XML namespace prefixes, so <d:href> and <href xmlns="DAV:"> look alike.
 bare() { tr -d '\r\n' | sed -E 's#<(/?)[A-Za-z0-9_-]+:#<\1#g'; }
@@ -31,19 +32,20 @@ resolve() {
 ROOT=https://caldav.icloud.com
 echo "1. principal"
 P=$(dav PROPFIND 0 '<d:propfind xmlns:d="DAV:"><d:prop><d:current-user-principal/></d:prop></d:propfind>' "$ROOT/" \
-  | bare | { grep -o '<current-user-principal[^>]*>[^<]*<href[^>]*>[^<]*</href>' || true; } | first href)
+  | bare | { grep -o '<current-user-principal[^>]*>[^<]*<href[^>]*>[^<]*</href>' || true; } | first href) || P=
 [ -n "$P" ] || die "No principal. Check the email and the app-specific password."
 echo "   $P"
 echo "2. calendar home"
 URL=$(resolve "$P" "$ROOT")
 H=$(dav PROPFIND 0 '<d:propfind xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav"><d:prop><c:calendar-home-set/></d:prop></d:propfind>' "$URL" \
-  | bare | { grep -o '<calendar-home-set[^>]*>[^<]*<href[^>]*>[^<]*</href>' || true; } | first href)
+  | bare | { grep -o '<calendar-home-set[^>]*>[^<]*<href[^>]*>[^<]*</href>' || true; } | first href) || H=
 [ -n "$H" ] || die "No calendar home."
 H=$(resolve "$H" "$ROOT")
 ORIGIN=$(printf '%s' "$H" | sed -E 's#^(https://[^/]+).*#\1#')
 echo "   $H"
 echo "3. collections that accept VTODO (reminder lists)"
-XML=$(dav PROPFIND 1 '<d:propfind xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav"><d:prop><d:displayname/><c:supported-calendar-component-set/></d:prop></d:propfind>' "$H" | bare)
+XML=$(dav PROPFIND 1 '<d:propfind xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav"><d:prop><d:displayname/><c:supported-calendar-component-set/></d:prop></d:propfind>' "$H" | bare) \
+  || die "Could not list the collections, so nothing is known about your reminder lists."
 FIRST_NAME=
 FIRST_URL=
 while IFS= read -r block; do
@@ -52,7 +54,7 @@ while IFS= read -r block; do
   name=$(printf '%s' "$block" | first displayname)
   URL=$(resolve "$href" "$ORIGIN")
   N=$(dav REPORT 1 '<c:calendar-query xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav"><d:prop><d:getetag/></d:prop><c:filter><c:comp-filter name="VCALENDAR"><c:comp-filter name="VTODO"/></c:comp-filter></c:filter></c:calendar-query>' "$URL" \
-    | bare | { grep -o '<response[ >]' || true; } | wc -l | tr -d ' ')
+    | bare | { grep -o '<response[ >]' || true; } | wc -l | tr -d ' ') || N='?'
   echo "   ${name:-(no name)}  ($N reminders)  $URL"
   if [ -z "$FIRST_URL" ]; then
     FIRST_NAME=${name:-(no name)}
@@ -82,9 +84,10 @@ printf -v BODY '%s\r\n' \
 # Runs on every exit from here on (errors and Ctrl-C too), so the test reminder is not left behind.
 cleanup() {
   local code
-  code=$(curl -sS -o /dev/null -w '%{http_code}' -u "$AUTH" -X DELETE "$ITEM") || true
+  code=$(curl -q -sS -o /dev/null -w '%{http_code}' -u "$AUTH" -X DELETE "$ITEM") || true
   case $code in
     2??) echo "   DELETE $code" ;;
+    404) echo "   DELETE 404: the test reminder is already gone." ;;
     *)
       echo "   DELETE $code. Remove \"ticket-2-task-manager probe\" from Reminders by hand."
       echo "   $ITEM"
@@ -93,18 +96,18 @@ cleanup() {
 }
 trap cleanup EXIT
 
-# 000 means no answer came back: the reminder may exist, so carry on and clean up.
-CODE=$(curl -sS -o /dev/null -w '%{http_code}' -u "$AUTH" -X PUT -H 'If-None-Match: *' -H 'Content-Type: text/calendar; charset=utf-8' --data-binary "$BODY" "$ITEM") || true
+# 000 (no answer) and 5xx leave it unknown whether the reminder was stored, so carry on and clean up.
+CODE=$(curl -q -sS -o /dev/null -w '%{http_code}' -u "$AUTH" -X PUT -H 'If-None-Match: *' -H 'Content-Type: text/calendar; charset=utf-8' --data-binary "$BODY" "$ITEM") || true
 echo "   PUT $CODE"
 case $CODE in
-  2?? | 000) ;;
+  2?? | 000 | 5??) ;;
   *)
     trap - EXIT
     die "   The server refused the test reminder; nothing was stored."
     ;;
 esac
 
-if GOT=$(curl -sS -f -u "$AUTH" "$ITEM"); then
+if GOT=$(curl -q -sS -f -u "$AUTH" "$ITEM"); then
   GOT=$(printf '%s\n' "$GOT" | sed -e ':a' -e 'N' -e '$!ba' -e 's/\r\n //g')
   MISSING=
   for prop in X-T2TM-SOURCE X-T2TM-INSTANCE X-T2TM-TICKET X-T2TM-SYNCED; do

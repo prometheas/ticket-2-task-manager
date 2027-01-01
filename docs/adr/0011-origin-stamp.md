@@ -22,5 +22,5 @@ built from a ticket carry. The CalDAV channel writes it on the VTODO as the priv
 
 The M6 scan can find the reminders the extension manages and compare `X-T2TM-SYNCED` with the
 tracker's updated time. The Shortcut channel gets no stamp and cannot be scanned.
-A user who edits a reminder keeps the stamp unless they delete the reminder.
+An edited reminder should keep the stamp; this is unverified until the probe or a real edit shows it.
 That iCloud keeps the properties is unverified; `scripts/icloud-caldav-probe.sh` checks it.

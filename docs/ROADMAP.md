@@ -87,6 +87,9 @@ Settled (1 to 5 during the spike, branch `spike/3-ux-prototype`, see `docs/SPIKE
 <!-- separate list, so that the number 7 is kept -->
 
 7. **No Developer ID or store signing until M8** (2026-12-31). Apple Developer program and AMO signing are decided at M8 alpha; M4 ships temporary add-ons (Firefox unsigned) and a Safari app that is ad-hoc signed (no Developer ID).
+
+<!-- separate list, so that the number 10 is kept -->
+
 10. **Sync is alert-only** (2027-01-01). Reminders are never completed, rewritten or deleted by sync; the tracker is never written.
 
 Still open:
