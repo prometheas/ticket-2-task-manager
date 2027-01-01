@@ -82,7 +82,7 @@ Settled (1 to 5 during the spike, branch `spike/3-ux-prototype`, see `docs/SPIKE
 2. **UI layer: React** (2026-12-22). Shared components across content script, popup and options worked; revisit only if bundle size bites.
 3. **Repo shape: pnpm monorepo** (2026-12-22). `packages/core`, `packages/providers`, `apps/extension`.
 4. **First pair: Jira Cloud + OmniFocus via URL scheme** (2026-12-29). Mail Drop stays as the second OmniFocus channel.
-5. **CalDAV does not reach upgraded iCloud Reminders** (2026-12-31 design, settled 2027-01-01 by a real-account probe). Apple Reminders ships with two channels, the Shortcuts bridge (default) and iCloud CalDAV. On the probed account every list on `caldav.icloud.com` was a legacy copy of an upgraded list, named with a trailing warning sign and holding only Apple's placeholders ("The creator of this list has upgraded these reminders.", "Where are my reminders?"). A stamped VTODO PUT into one was accepted (201) and read back with every `X-T2TM-` property intact, but it lands in the copy, not in the Reminders app. The Shortcut channel is the only working path to Reminders. What becomes of the CalDAV channel (remove, keep for other CalDAV task servers, or keep with a guard that refuses legacy lists) is open; see 11.
+5. **CalDAV does not reach upgraded iCloud Reminders** (2026-12-31 design, settled 2027-01-01 by a real-account probe). Apple Reminders ships with two channels, the Shortcuts bridge (default) and iCloud CalDAV. On the probed account every list on `caldav.icloud.com` was a legacy copy of an upgraded list, named with a trailing warning sign and holding only Apple's placeholders ("The creator of this list has upgraded these reminders.", "Where are my reminders?"). A stamped VTODO PUT into one was accepted (201) and read back with every `X-T2TM-` property intact, but it lands in the copy, not in the Reminders app. The Shortcut channel is the only working path to Reminders. What becomes of the CalDAV channel is settled in 11.
 
 <!-- separate list, so that the number 7 is kept -->
 
@@ -91,6 +91,7 @@ Settled (1 to 5 during the spike, branch `spike/3-ux-prototype`, see `docs/SPIKE
 <!-- separate list, so that the number 10 is kept -->
 
 10. **Sync is alert-only** (2027-01-01). Reminders are never completed, rewritten or deleted by sync; the tracker is never written.
+11. **CalDAV channel is guarded, then removed** (2027-01-01). Test and send refuse legacy lists (names ending in the warning sign). The channel is removed when the native Reminders channel lands in M6.
 
 Still open:
 
@@ -98,7 +99,3 @@ Still open:
 7. Moved to the settled list above (signing deferred to M8, 2026-12-31).
 8. Telemetry stance (default none).
 9. Credential encryption at rest. M3 ships plain `storage.local` (ADR 0008); revisit if a browser keystore API appears.
-
-<!-- separate list, so that the number 11 is kept -->
-
-11. Fate of the CalDAV channel after decision 5: remove it, keep it for other CalDAV task servers (Nextcloud, Radicale) under a neutral name, or keep it with a guard that refuses lists whose name ends in the warning sign.

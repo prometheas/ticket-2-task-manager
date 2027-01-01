@@ -290,3 +290,82 @@ describe('apple reminders verify over CalDAV', () => {
     await expect(verify({ discoveryStatus })).resolves.toEqual({ ok: false, message });
   });
 });
+
+describe('apple reminders legacy copies of upgraded lists', () => {
+  const OLD = 'Reminders \u26A0\uFE0F';
+  const OLDER = 'Work \u26A0\uFE0F';
+  const LEGACY_ONLY = listsXml(['old', OLD, 'VTODO'], ['older', OLDER, 'VTODO']);
+  const MIXED = listsXml(['old', OLD, 'VTODO'], ['groceries', 'Groceries', 'VTODO'], ['work', 'Work', 'VTODO']);
+  const ALL_LEGACY =
+    'Signed in, but every reminder list reachable over CalDAV is a legacy copy of an upgraded list. Use the Shortcut channel.';
+
+  const verify = (lists: string) => appleReminders.verify!(caldavAccount, context(caldavServer({ lists }).fetch));
+
+  async function send(lists: string, settings: Record<string, string> = {}) {
+    const { fetch, calls } = caldavServer({ lists });
+    const a = account({ ...caldavAccount.settings, ...settings });
+    const result = await deliver(appleReminders, bare, a, context(fetch));
+    return { result, puts: calls.filter((call) => call.method === 'PUT') };
+  }
+
+  it('fails verify when every list is a legacy copy', async () => {
+    await expect(verify(LEGACY_ONLY)).resolves.toEqual({
+      ok: false,
+      message: `Found 2 reminder lists, all legacy copies of upgraded Reminders: ${OLD}, ${OLDER}. Reminders created there never show in the Reminders app. Use the Shortcut channel.`,
+    });
+  });
+
+  it('says in verify which lists it skips', async () => {
+    await expect(verify(MIXED)).resolves.toEqual({
+      ok: true,
+      message: `Found 2 reminder lists: Groceries, Work. Skipped 1 legacy copy of upgraded Reminders: ${OLD}.`,
+    });
+    await expect(
+      verify(listsXml(['old', OLD, 'VTODO'], ['older', OLDER, 'VTODO'], ['work', 'Work', 'VTODO'])),
+    ).resolves.toEqual({
+      ok: true,
+      message: `Found 1 reminder list: Work. Skipped 2 legacy copies of upgraded Reminders: ${OLD}, ${OLDER}.`,
+    });
+  });
+
+  it.each([
+    ['Reminders \u26A0\uFE0F', false],
+    ['Reminders\u26A0\uFE0F', false],
+    ['Reminders \u26A0', false],
+    ['Reminders', true],
+  ])('takes %s as usable: %s', async (name, ok) => {
+    await expect(verify(listsXml(['a', name, 'VTODO']))).resolves.toMatchObject({ ok });
+  });
+
+  it('sends to the first usable list when none is named', async () => {
+    const { result, puts } = await send(MIXED);
+    expect(result).toMatchObject({ kind: 'created' });
+    expect(puts).toHaveLength(1);
+    expect(puts[0]!.url).toContain('/123/calendars/groceries/');
+  });
+
+  it('refuses a legacy list named for the send', async () => {
+    const { result, puts } = await send(MIXED, { list: OLD });
+    expect(result).toEqual({
+      kind: 'error',
+      retryable: false,
+      message: `"${OLD}" is a legacy copy of an upgraded Reminders list; reminders created there never show in the Reminders app. Use the Shortcut channel.`,
+    });
+    expect(puts).toEqual([]);
+  });
+
+  it('names only usable lists when the one asked for does not exist', async () => {
+    const { result } = await send(MIXED, { list: 'Nope' });
+    expect(result).toEqual({
+      kind: 'error',
+      retryable: false,
+      message: 'No reminder list named "Nope". Lists: Groceries, Work.',
+    });
+  });
+
+  it('fails without a PUT when only legacy lists exist and none is named', async () => {
+    const { result, puts } = await send(LEGACY_ONLY);
+    expect(result).toEqual({ kind: 'error', retryable: false, message: ALL_LEGACY });
+    expect(puts).toEqual([]);
+  });
+});

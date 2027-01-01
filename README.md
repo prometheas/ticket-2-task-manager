@@ -72,8 +72,8 @@ covers Calendar, Contacts and Mail for your whole Apple Account, and the extensi
 unencrypted on this device. You can revoke it at account.apple.com, under Sign-In and Security.
 On a tested iCloud account (2027-01-01), CalDAV reached only legacy copies of upgraded Reminders
 lists: each named with a trailing warning sign and holding Apple's placeholders. A reminder sent
-there is stored but never shows in the Reminders app. Use the Shortcut channel for iCloud
-Reminders; see decision 5 in `docs/ROADMAP.md`.
+there is stored but never shows in the Reminders app. Test and send refuse those legacy lists.
+Use the Shortcut channel for iCloud Reminders; see decision 5 in `docs/ROADMAP.md`.
 `scripts/icloud-caldav-probe.sh` lists what your account exposes over CalDAV and, only if you confirm,
 writes one test reminder to the list you pick, reads it back and deletes it.
 

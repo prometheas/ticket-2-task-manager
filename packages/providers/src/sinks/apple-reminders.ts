@@ -19,6 +19,12 @@ const LIST_REFUSED = 'Reminders refused the new item in that list (403). Try ano
 const UNEXPECTED = 'The CalDAV server could not be reached or gave an unexpected answer.';
 const NO_LISTS =
   'Signed in, but no reminder lists are reachable over CalDAV. Upgraded iCloud Reminders may not be exposed; use the Shortcut channel.';
+const ALL_LEGACY =
+  'Signed in, but every reminder list reachable over CalDAV is a legacy copy of an upgraded list. Use the Shortcut channel.';
+const NEVER_SHOWS = 'never show in the Reminders app. Use the Shortcut channel.';
+
+/** iCloud names the CalDAV copy of an upgraded list with a trailing warning sign. */
+const LEGACY_LIST = /\s*\u26A0\uFE0F?$/;
 
 /** What the Shortcut reads; the recipe depends on these keys. */
 export interface ReminderPayload {
@@ -37,6 +43,8 @@ type Failure = Extract<SendResult, { kind: 'error' }>;
 const usesCalDav = (account: SinkAccount) => account.settings.channel === 'caldav';
 const shortcutName = (account: SinkAccount) => account.settings.shortcut?.trim() || DEFAULT_SHORTCUT;
 const listNames = (lists: CalDavList[]) => lists.map((list) => list.name).join(', ');
+const isLegacy = (list: CalDavList) => LEGACY_LIST.test(list.name);
+const counted = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
 
 function failure(message: string, retryable = false): Failure {
   return { kind: 'error', retryable, message };
@@ -69,11 +77,22 @@ function toFailure(error: unknown): Failure {
   return failure(error.message, true);
 }
 
+interface Connection {
+  kind: 'connected';
+  server: string;
+  auth: string;
+  lists: CalDavList[];
+  /** Lists a reminder can be written to. */
+  usable: CalDavList[];
+  /** Copies of upgraded lists, which the Reminders app never shows. */
+  legacy: CalDavList[];
+}
+
 /** Signs in and finds the reminder lists, or says why it cannot. */
 async function connect(
   account: SinkAccount,
   ctx: SinkContext,
-): Promise<Failure | { kind: 'connected'; server: string; auth: string; lists: CalDavList[] }> {
+): Promise<Failure | Connection> {
   const appleId = account.settings.appleId?.trim();
   if (!appleId) return failure(`${account.label} has no Apple Account email.`);
   // A storage failure is reported, not thrown: send and verify always answer with a result.
@@ -87,7 +106,10 @@ async function connect(
   const auth = basicAuth(appleId, password);
   try {
     const lists = await discover(server, auth, ctx.fetch);
-    return lists.length ? { kind: 'connected', server, auth, lists } : failure(NO_LISTS);
+    if (!lists.length) return failure(NO_LISTS);
+    const usable = lists.filter((list) => !isLegacy(list));
+    const legacy = lists.filter(isLegacy);
+    return { kind: 'connected', server, auth, lists, usable, legacy };
   } catch (error) {
     return toFailure(error);
   }
@@ -96,11 +118,16 @@ async function connect(
 async function sendOverCalDav(draft: TaskDraft, account: SinkAccount, ctx: SinkContext): Promise<SendResult> {
   const connection = await connect(account, ctx);
   if (connection.kind === 'error') return connection;
-  const { server, auth, lists } = connection;
+  const { server, auth, usable, legacy } = connection;
 
   const wanted = listName(draft, account.settings.list);
-  const list = wanted ? lists.find(({ name }) => name === wanted) : lists[0];
-  if (!list) return failure(`No reminder list named "${wanted}". Lists: ${listNames(lists)}.`);
+  if (legacy.some(({ name }) => name === wanted)) {
+    return failure(`"${wanted}" is a legacy copy of an upgraded Reminders list; reminders created there ${NEVER_SHOWS}`);
+  }
+  const list = wanted ? usable.find(({ name }) => name === wanted) : usable[0];
+  if (!list) {
+    return failure(wanted ? `No reminder list named "${wanted}". Lists: ${listNames(usable)}.` : ALL_LEGACY);
+  }
 
   const uid = `t2tm-${crypto.randomUUID()}`;
   const collection = list.href.endsWith('/') ? list.href : `${list.href}/`;
@@ -118,9 +145,20 @@ async function sendOverCalDav(draft: TaskDraft, account: SinkAccount, ctx: SinkC
 async function verifyCalDav(account: SinkAccount, ctx: SinkContext): Promise<VerifyResult> {
   const connection = await connect(account, ctx);
   if (connection.kind === 'error') return { ok: false, message: connection.message };
-  const { lists } = connection;
-  const noun = lists.length === 1 ? 'list' : 'lists';
-  return { ok: true, message: `Found ${lists.length} reminder ${noun}: ${listNames(lists)}.` };
+  const { lists, usable, legacy } = connection;
+  const found = (some: CalDavList[]) =>
+    `Found ${counted(some.length, 'reminder list', 'reminder lists')}`;
+  if (!usable.length) {
+    const copies = 'all legacy copies of upgraded Reminders';
+    return {
+      ok: false,
+      message: `${found(lists)}, ${copies}: ${listNames(legacy)}. Reminders created there ${NEVER_SHOWS}`,
+    };
+  }
+  const skipped = legacy.length
+    ? ` Skipped ${counted(legacy.length, 'legacy copy', 'legacy copies')} of upgraded Reminders: ${listNames(legacy)}.`
+    : '';
+  return { ok: true, message: `${found(usable)}: ${listNames(usable)}.${skipped}` };
 }
 
 /**
