@@ -74,6 +74,8 @@ Upgraded iCloud Reminders lists may not be reachable over CalDAV at all, so pres
 use the Shortcut channel if it finds no lists. Finding lists is not proof: old lists may exist but
 hold only migration placeholders, so after your first send, check that the reminder actually
 appears in the Reminders app.
+`scripts/icloud-caldav-probe.sh` lists what your account exposes over CalDAV and, only if you confirm,
+writes one test reminder to your first list, reads it back and deletes it.
 
 ### Other browsers
 

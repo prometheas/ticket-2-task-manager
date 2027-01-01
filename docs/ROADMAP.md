@@ -46,6 +46,7 @@ Goals: TypeScript; Chrome, Firefox, Safari; provider-neutral interfaces; many ti
 - Second task app: Apple Reminders (`sinks/apple-reminders.ts`), with a Shortcuts bridge channel and an iCloud CalDAV channel.
 - Rule: adding a provider touches only `packages/providers/<name>` plus a registry entry. If core changes, the contract was wrong; fix the contract. It did once: `TaskSink.hosts` lets api sinks declare the origins they call (ADR 0010).
 - Demo server fakes GitHub and CalDAV (`scripts/demo/`), so providers can be tried without real accounts. e2e proves GitHub and Jira to Reminders over CalDAV; the smoke checklist covers Jira and GitHub to OmniFocus, and Jira to Reminders through the Shortcut, by hand.
+- CalDAV reminders carry an origin stamp (ADR 0011) for the M6 sync scan.
 - Deliverable: 2x2 matrix working, provider authoring guide in `docs/PROVIDERS.md`. (built 2026-12-31; hand smoke and the real iCloud test pending)
 
 ### M6. UX hardening
@@ -54,6 +55,7 @@ Goals: TypeScript; Chrome, Firefox, Safari; provider-neutral interfaces; many ti
 - Keyboard shortcut, context menu entry, accessibility pass.
 - Permission minimization: optional host permissions requested per account.
 - Custom Jira hosts (Data Center) with optional host permissions and dynamic content-script registration.
+- Ticket sync, alert-only: scan stamped reminders, ask the tracker what changed (status, comments, edits), tell the user; never rewrites a reminder or the tracker. Needs the real iCloud round trip first (`scripts/icloud-caldav-probe.sh`).
 - Deliverable: feature-complete alpha candidate.
 
 ### M7. Quality and trust
@@ -85,6 +87,7 @@ Settled (1 to 5 during the spike, branch `spike/3-ux-prototype`, see `docs/SPIKE
 <!-- separate list, so that the number 7 is kept -->
 
 7. **No Developer ID or store signing until M8** (2026-12-31). Apple Developer program and AMO signing are decided at M8 alpha; M4 ships temporary add-ons (Firefox unsigned) and a Safari app that is ad-hoc signed (no Developer ID).
+10. **Sync is alert-only** (2027-01-01). Reminders are never completed, rewritten or deleted by sync; the tracker is never written.
 
 Still open:
 

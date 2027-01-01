@@ -173,6 +173,10 @@ arrives as `low`, `medium` or `high` whatever `levels` says; map it to your app'
 
 ### `delivery`, `send` and `SendResult`
 
+Drafts built from a ticket carry `origin`; a sink with free-form metadata stores it so the M6 scan
+can find the task again. Reminders over CalDAV writes it as `X-T2TM-` properties
+([ADR 0011](adr/0011-origin-stamp.md)). URL-scheme sinks have nowhere to put it.
+
 `delivery(account)` returns `'api'`, `'url-scheme'` or `'mail'`. It must be pure: the options page
 calls it too. Sinks never open URLs; they return them
 ([ADR 0006](adr/0006-host-executed-delivery.md), [ADR 0007](adr/0007-page-executes-open-url.md)).

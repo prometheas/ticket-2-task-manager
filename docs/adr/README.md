@@ -13,3 +13,4 @@ Each record gives its status, context, decision and consequences.
 - [0008: Credential storage](0008-credential-storage.md)
 - [0009: Build targets and packaging](0009-build-targets-and-packaging.md)
 - [0010: Sinks declare the origins they call](0010-sink-host-rules.md)
+- [0011: Reminders carry an origin stamp, and sync only alerts](0011-origin-stamp.md)
