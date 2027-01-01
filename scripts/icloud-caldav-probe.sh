@@ -64,7 +64,7 @@ while IFS= read -r block; do
   # The items too: on an upgraded account the legacy lists hold placeholders, and their titles say so.
   if ITEMS=$(dav REPORT 1 '<c:calendar-query xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav"><d:prop><d:getetag/><c:calendar-data/></d:prop><c:filter><c:comp-filter name="VCALENDAR"><c:comp-filter name="VTODO"/></c:comp-filter></c:filter></c:calendar-query>' "$URL" | tr -d '\r' | sed 's/&#13;//g'); then
     N=$(printf '%s\n' "$ITEMS" | { grep -o '<[A-Za-z0-9_-]*:*response[ >]' || true; } | wc -l | tr -d ' ')
-    TITLES=$(printf '%s\n' "$ITEMS" | { grep -o 'SUMMARY[^:]*:[^<]*' || true; } | sed -E 's/^SUMMARY[^:]*://' | head -3)
+    TITLES=$(printf '%s\n' "$ITEMS" | { grep -o 'SUMMARY[^:]*:[^<]*' || true; } | sed -E 's/^SUMMARY[^:]*://' | awk 'NR <= 3')
   else
     N='?'
     TITLES=
@@ -87,6 +87,7 @@ if ! [[ $ANSWER =~ ^[0-9]+$ ]] || [ "$ANSWER" -lt 1 ] || [ "$ANSWER" -gt ${#NAME
   echo "Skipped the round trip."
   exit 0
 fi
+ANSWER=$((10#$ANSWER))
 FIRST_NAME=${NAMES[$((ANSWER - 1))]}
 FIRST_URL=${URLS[$((ANSWER - 1))]}
 echo "   using \"$FIRST_NAME\""
