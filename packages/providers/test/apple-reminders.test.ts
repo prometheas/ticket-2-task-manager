@@ -363,6 +363,12 @@ describe('apple reminders legacy copies of upgraded lists', () => {
     });
   });
 
+  it('says only legacy lists exist before saying a named list is missing', async () => {
+    const { result, puts } = await send(LEGACY_ONLY, { list: 'Nope' });
+    expect(result).toEqual({ kind: 'error', retryable: false, message: ALL_LEGACY });
+    expect(puts).toEqual([]);
+  });
+
   it('fails without a PUT when only legacy lists exist and none is named', async () => {
     const { result, puts } = await send(LEGACY_ONLY);
     expect(result).toEqual({ kind: 'error', retryable: false, message: ALL_LEGACY });

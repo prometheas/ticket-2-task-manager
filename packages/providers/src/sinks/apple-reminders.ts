@@ -120,14 +120,13 @@ async function sendOverCalDav(draft: TaskDraft, account: SinkAccount, ctx: SinkC
   if (connection.kind === 'error') return connection;
   const { server, auth, usable, legacy } = connection;
 
+  if (!usable.length) return failure(ALL_LEGACY);
   const wanted = listName(draft, account.settings.list);
   if (legacy.some(({ name }) => name === wanted)) {
     return failure(`"${wanted}" is a legacy copy of an upgraded Reminders list; reminders created there ${NEVER_SHOWS}`);
   }
   const list = wanted ? usable.find(({ name }) => name === wanted) : usable[0];
-  if (!list) {
-    return failure(wanted ? `No reminder list named "${wanted}". Lists: ${listNames(usable)}.` : ALL_LEGACY);
-  }
+  if (!list) return failure(`No reminder list named "${wanted}". Lists: ${listNames(usable)}.`);
 
   const uid = `t2tm-${crypto.randomUUID()}`;
   const collection = list.href.endsWith('/') ? list.href : `${list.href}/`;
