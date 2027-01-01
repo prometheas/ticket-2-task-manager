@@ -77,16 +77,27 @@ export function parseHrefs(xml: string, prop: string, base: string): string[] {
     .map((href) => resolveHref(href, base));
 }
 
-/** The collections of a multistatus that take VTODO items; one without a name goes by its last path segment. */
+/** iCloud marks these VTODO-capable too, beside the lists: the scheduling collections (the home itself is skipped by href). */
+const NOT_A_LIST = new Set(['outbox', 'inbox', 'notification', 'notifications', 'dropbox', 'freebusy']);
+
+const withSlash = (url: string) => (url.endsWith('/') ? url : `${url}/`);
+
+/**
+ * The collections of a multistatus that take VTODO items, leaving out `base` (the home) and the
+ * scheduling collections; one without a name goes by its last path segment.
+ */
 export function parseLists(xml: string, base: string): CalDavList[] {
+  const home = withSlash(new URL(base).href);
   return elements(escapeCdata(xml), 'response').flatMap((response) => {
     const [href] = elements(response, 'href');
     const [components = ''] = elements(response, 'supported-calendar-component-set');
     if (!href || !/\sname\s*=\s*["']VTODO["']/.test(components)) return [];
     const url = resolveHref(href, base);
+    const last = new URL(url).pathname.split('/').filter(Boolean).at(-1) ?? '';
+    if (withSlash(url) === home || NOT_A_LIST.has(last)) return [];
     const [displayName = ''] = elements(response, 'displayname');
-    const name = decodeEntities(displayName).trim() || new URL(url).pathname.split('/').filter(Boolean).at(-1);
-    return [{ name: name ?? url, href: url }];
+    const name = decodeEntities(displayName).trim() || last;
+    return [{ name: name || url, href: url }];
   });
 }
 

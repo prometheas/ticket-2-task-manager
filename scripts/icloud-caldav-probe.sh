@@ -6,7 +6,7 @@
 #
 # It reads: your reminder list names, addresses and reminder counts.
 # It writes: nothing, unless you answer y to the round trip. Then it puts one reminder named
-# "ticket-2-task-manager probe (safe to delete)" into the first list, reads it back and deletes it.
+# "ticket-2-task-manager probe (safe to delete)" into the list you pick, reads it back and deletes it.
 set -euo pipefail
 
 die() { echo "$*" >&2; exit 1; }
@@ -46,30 +46,50 @@ echo "   $H"
 echo "3. collections that accept VTODO (reminder lists)"
 XML=$(dav PROPFIND 1 '<d:propfind xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav"><d:prop><d:displayname/><c:supported-calendar-component-set/></d:prop></d:propfind>' "$H" | bare) \
   || die "Could not list the collections, so nothing is known about your reminder lists."
-FIRST_NAME=
-FIRST_URL=
+# Decodes the few entities a displayname can carry; &amp; last, so &amp;lt; is not decoded twice.
+entities() { sed -e 's/&lt;/</g' -e 's/&gt;/>/g' -e 's/&quot;/"/g' -e "s/&apos;/'/g" -e "s/&#39;/'/g" -e 's/&amp;/\&/g'; }
+NAMES=()
+URLS=()
+DEFAULT=
 while IFS= read -r block; do
   href=$(printf '%s' "$block" | first href)
   [ -n "$href" ] || continue
-  name=$(printf '%s' "$block" | first displayname)
   URL=$(resolve "$href" "$ORIGIN")
-  N=$(dav REPORT 1 '<c:calendar-query xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav"><d:prop><d:getetag/></d:prop><c:filter><c:comp-filter name="VCALENDAR"><c:comp-filter name="VTODO"/></c:comp-filter></c:filter></c:calendar-query>' "$URL" \
-    | bare | { grep -o '<response[ >]' || true; } | wc -l | tr -d ' ') || N='?'
-  echo "   ${name:-(no name)}  ($N reminders)  $URL"
-  if [ -z "$FIRST_URL" ]; then
-    FIRST_NAME=${name:-(no name)}
-    FIRST_URL=${URL%/}/
+  URL=${URL%/}/
+  # iCloud also marks the home itself and the scheduling collections VTODO-capable; they are not lists.
+  [ "$URL" = "${H%/}/" ] && continue
+  case ${URL%/} in */outbox | */inbox | */notification | */notifications | */dropbox | */freebusy) continue ;; esac
+  name=$(printf '%s' "$block" | first displayname | entities)
+  [ -n "$name" ] || name=$(basename "${URL%/}")
+  # The items too: on an upgraded account the legacy lists hold placeholders, and their titles say so.
+  if ITEMS=$(dav REPORT 1 '<c:calendar-query xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav"><d:prop><d:getetag/><c:calendar-data/></d:prop><c:filter><c:comp-filter name="VCALENDAR"><c:comp-filter name="VTODO"/></c:comp-filter></c:filter></c:calendar-query>' "$URL" | tr -d '\r' | sed 's/&#13;//g'); then
+    N=$(printf '%s\n' "$ITEMS" | { grep -o '<[A-Za-z0-9_-]*:*response[ >]' || true; } | wc -l | tr -d ' ')
+    TITLES=$(printf '%s\n' "$ITEMS" | { grep -o 'SUMMARY[^:]*:[^<]*' || true; } | sed -E 's/^SUMMARY[^:]*://' | head -3)
+  else
+    N='?'
+    TITLES=
   fi
+  NAMES+=("$name")
+  URLS+=("$URL")
+  echo "   [${#NAMES[@]}] $name  ($N reminders)  $URL"
+  [ -n "$TITLES" ] && printf '%s\n' "$TITLES" | sed 's/^/       - /'
+  case $name in Reminders | 'Reminders ⚠️') DEFAULT=${#NAMES[@]} ;; esac
 done <<< "$(printf '%s' "$XML" | awk '{gsub(/<response[ >]/, "\n<response>")}1' | { grep -E "<comp [^>]*name=[\"']VTODO[\"']" || true; })"
-echo "Done. If no lists appear, or counts are 0 while the Reminders app has items, upgraded Reminders are not on CalDAV."
-[ -n "$FIRST_URL" ] || exit 0
+echo "Done. A list name ending in ⚠️ is the legacy CalDAV copy of a list that Reminders upgraded; what it holds"
+echo "is not what the Reminders app shows. If every list ends in ⚠️, upgraded Reminders are not on CalDAV."
+[ ${#NAMES[@]} -gt 0 ] || exit 0
 
 echo
-read -r -p "Round trip: PUT one stamped test reminder into \"$FIRST_NAME\", read it back, delete it. Proceed? [y/N] " ANSWER || ANSWER=
-if [ "$ANSWER" != y ]; then
+[ -n "$DEFAULT" ] || DEFAULT=1
+read -r -p "Round trip: PUT one stamped test reminder into a list, read it back, delete it. Which list? [$DEFAULT, or n to skip] " ANSWER || ANSWER=n
+[ -n "$ANSWER" ] || ANSWER=$DEFAULT
+if ! [[ $ANSWER =~ ^[0-9]+$ ]] || [ "$ANSWER" -lt 1 ] || [ "$ANSWER" -gt ${#NAMES[@]} ]; then
   echo "Skipped the round trip."
   exit 0
 fi
+FIRST_NAME=${NAMES[$((ANSWER - 1))]}
+FIRST_URL=${URLS[$((ANSWER - 1))]}
+echo "   using \"$FIRST_NAME\""
 
 ID="t2tm-probe-$(date +%s)"
 NOW=$(date -u +%Y%m%dT%H%M%SZ)

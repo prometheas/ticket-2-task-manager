@@ -77,6 +77,20 @@ describe('parseLists', () => {
   it('names a collection without a displayname by its last path segment', () => {
     expect(parseLists(listsXml(['tasks', '', 'VTODO']), BASE).map((list) => list.name)).toEqual(['tasks']);
   });
+
+  it('leaves out the home itself and the scheduling collections, which iCloud also marks VTODO', () => {
+    const home = 'https://p01-caldav.icloud.com:443/123/calendars/';
+    const todo = '<supported-calendar-component-set xmlns="urn:ietf:params:xml:ns:caldav"><comp xmlns="urn:ietf:params:xml:ns:caldav" name="VTODO"/></supported-calendar-component-set>';
+    const xml = `<multistatus xmlns="DAV:">
+<response><href>/123/calendars/</href><propstat><prop><displayname xmlns="DAV:">John</displayname>${todo}</prop></propstat></response>
+<response><href>/123/calendars/outbox/</href><propstat><prop>${todo}</prop></propstat></response>
+<response><href>/123/calendars/inbox/</href><propstat><prop><displayname xmlns="DAV:">Inbox</displayname>${todo}</prop></propstat></response>
+<response><href>/123/calendars/642f28a4/</href><propstat><prop><displayname xmlns="DAV:">Reminders ⚠️</displayname>${todo}</prop></propstat></response>
+</multistatus>`;
+    expect(parseLists(xml, home)).toEqual([
+      { name: 'Reminders ⚠️', href: 'https://p01-caldav.icloud.com/123/calendars/642f28a4/' },
+    ]);
+  });
 });
 
 describe('discover', () => {
