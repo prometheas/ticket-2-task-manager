@@ -99,4 +99,6 @@ Still open:
 8. Telemetry stance (default none).
 9. Credential encryption at rest. M3 ships plain `storage.local` (ADR 0008); revisit if a browser keystore API appears.
 
+<!-- separate list, so that the number 11 is kept -->
+
 11. Fate of the CalDAV channel after decision 5: remove it, keep it for other CalDAV task servers (Nextcloud, Radicale) under a neutral name, or keep it with a guard that refuses lists whose name ends in the warning sign.
