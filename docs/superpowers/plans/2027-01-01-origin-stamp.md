@@ -18,7 +18,7 @@
 - Sync is alert-only; nothing in this plan updates, completes or deletes a reminder, and nothing writes to a tracker. The probe script deletes only the VTODO it created, and writes nothing without an explicit `y`.
 - Secrets: the probe reads the password with `read -s`, never echoes it, never puts it in a URL or a file.
 - Purity: `packages/providers` code must not touch `PURITY_GLOBALS` (`fetch` only through `ctx.fetch`).
-- Commits: conventional, body, footer `Refs: #17`. Lint (`pnpm lint`), typecheck and tests green before each commit.
+- Commits: conventional, body, footer `Refs: #17`. Typecheck and tests green before each commit (the repo has no lint script).
 
 ## Review Focus
 
@@ -128,9 +128,9 @@ In `packages/providers/src/sinks/vtodo.ts`, after the `DTSTAMP` line:
 
 with `function stamp(origin: TaskOrigin): string[]` returning the four lines (TEXT via `escapeText`, `X-T2TM-SYNCED` via `utcStamp(new Date(origin.fetchedAt))`). Import `TaskOrigin` from `@t2tm/core`. Comment: "Ours, for the M6 scan: which ticket, and the tracker state it reflects."
 
-- [ ] **Step 8: Run provider tests, typecheck, lint**
+- [ ] **Step 8: Run provider tests and typecheck**
 
-Run: `nix develop -c pnpm --filter @t2tm/providers test && nix develop -c pnpm typecheck && nix develop -c pnpm lint`
+Run: `nix develop -c pnpm --filter @t2tm/providers test && nix develop -c pnpm typecheck`
 Expected: PASS (188 + 2), clean.
 
 - [ ] **Step 9: e2e assertions**
@@ -190,7 +190,7 @@ Verify: `bash -n scripts/icloud-caldav-probe.sh` and `shellcheck` if available i
 
 - [ ] **Step 4: Verify and commit**
 
-Run: `nix develop -c pnpm lint` (covers markdown if configured) and `bash -n scripts/icloud-caldav-probe.sh`.
+Run: `nix develop -c pnpm typecheck` and `bash -n scripts/icloud-caldav-probe.sh`.
 
 ```bash
 git add scripts/icloud-caldav-probe.sh docs README.md AGENTS.md
