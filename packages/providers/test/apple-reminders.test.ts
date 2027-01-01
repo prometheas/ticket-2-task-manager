@@ -333,6 +333,7 @@ describe('apple reminders legacy copies of upgraded lists', () => {
     ['Reminders\u26A0\uFE0F', false],
     ['Reminders \u26A0', false],
     ['Reminders', true],
+    ['Work \u26A0\uFE0F stuff', true],
   ])('takes %s as usable: %s', async (name, ok) => {
     await expect(verify(listsXml(['a', name, 'VTODO']))).resolves.toMatchObject({ ok });
   });
