@@ -10,7 +10,13 @@ import { SinkPicker } from '@/components/SinkPicker';
 import { TicketCard } from '@/components/TicketCard';
 import { useStorage } from '@/hooks/useStorage';
 import { sendToBackground } from '@/utils/messaging';
-import { deliveryNotice, pickDefaultSink, safeBuildDraft, templateFor } from '@/utils/page-flow';
+import {
+  deliveryNotice,
+  draftKey,
+  pickDefaultSink,
+  safeBuildDraft,
+  templateFor,
+} from '@/utils/page-flow';
 import { registry } from '@/utils/registry';
 import { prefs, sinkAccounts, templates } from '@/utils/storage';
 
@@ -73,9 +79,9 @@ export function Panel({ api }: { api: PanelApi }) {
   const base = built?.draft ?? null;
   const fallbackNotice = built?.fallbackNotice;
   // Edits last until the ticket, account, task app or template changes what would be built.
-  const draftKey = JSON.stringify([sink?.id, base]);
-  if (edit && edit.key !== draftKey) setEdit(undefined);
-  const draft = edit?.key === draftKey ? edit.draft : base;
+  const key = draftKey(sink?.id, base);
+  if (edit && edit.key !== key) setEdit(undefined);
+  const draft = edit?.key === key ? edit.draft : base;
 
   // A notice about one ticket must not follow the user to the next.
   useEffect(() => setNote(null), [detected?.url]);
@@ -185,9 +191,9 @@ export function Panel({ api }: { api: PanelApi }) {
             onManage={api.openSettings}
           />
           <DraftEditor
-            key={draftKey}
+            key={key}
             draft={draft}
-            onChange={(next) => setEdit({ key: draftKey, draft: next })}
+            onChange={(next) => setEdit({ key, draft: next })}
             caps={sink ? registry.sink(sink.sinkId).capabilities : undefined}
           />
           <div className="row-between">

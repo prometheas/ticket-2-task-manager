@@ -74,10 +74,14 @@ async function storedReminders(): Promise<string[]> {
   return items.map(({ body }) => body.replaceAll('\r\n ', ''));
 }
 
+async function expectCreated() {
+  await expect(panel().getByText('Created in Apple Reminders.', { exact: true })).toBeVisible();
+}
+
 async function sendToReminders(path: string) {
   await page.goto(path);
   await panel().getByRole('button', { name: /Send to Apple Reminders/ }).click();
-  await expect(panel().getByText('Created in Apple Reminders.', { exact: true })).toBeVisible();
+  await expectCreated();
 }
 
 test('a GitHub issue is sent to Reminders', async () => {
@@ -91,10 +95,15 @@ test('a GitHub issue is sent to Reminders', async () => {
 });
 
 test('a Jira ticket is sent to the same Reminders account', async () => {
-  await sendToReminders(TICKET);
+  // Through the editor: an edited draft must keep its origin stamp.
+  await page.goto(TICKET);
+  await panel().getByTitle('Review before sending').click();
+  await panel().getByLabel('Task', { exact: true }).fill(`DEMO-42: ${TITLE} (edited)`);
+  await panel().getByRole('button', { name: 'Send', exact: true }).click();
+  await expectCreated();
   const stored = await storedReminders();
   expect(stored).toHaveLength(2);
-  expect(stored[1]).toContain(`SUMMARY:DEMO-42: ${TITLE}\r\n`);
+  expect(stored[1]).toContain(`SUMMARY:DEMO-42: ${TITLE} (edited)\r\n`);
   expect(stored[1]).toContain(`URL:http://localhost:4173${TICKET}\r\n`);
   expect(stored[1]).toContain('X-T2TM-SOURCE:jira\r\n');
   expect(stored[1]).toContain('X-T2TM-TICKET:DEMO-42\r\n');

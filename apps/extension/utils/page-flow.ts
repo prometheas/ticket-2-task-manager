@@ -92,6 +92,14 @@ export function shouldRefresh(prev: Detected | null, next: Detected | null): boo
   return next !== null && prev?.url !== next.url;
 }
 
+/**
+ * Changes when the panel's draft has to be rebuilt, which discards the user's edits. The origin
+ * stamp is left out: its fetch time is new on every read of an unchanged ticket.
+ */
+export function draftKey(sinkId: string | undefined, base: TaskDraft | null): string {
+  return JSON.stringify([sinkId, base && { ...base, origin: undefined }]);
+}
+
 export function deliveryNotice(delivery: Delivery, sinkName: string): string {
   switch (delivery) {
     case 'api':

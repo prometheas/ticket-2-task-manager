@@ -10,6 +10,7 @@ import { describe, expect, it } from 'vitest';
 import { SAMPLE_TICKET } from '../utils/account-form';
 import {
   deliveryNotice,
+  draftKey,
   pickDefaultSink,
   safeBuildDraft,
   shouldRefresh,
@@ -208,5 +209,23 @@ describe('sameTemplateContent', () => {
 
   it('is false when one field differs', () => {
     expect(sameTemplateContent(DEFAULT_TEMPLATE, { ...DEFAULT_TEMPLATE, tags: [] })).toBe(false);
+  });
+});
+
+describe('draftKey', () => {
+  const draft = buildDraft(SAMPLE_TICKET, null, null, DEFAULT_TEMPLATE);
+  const origin = draft.origin!;
+
+  it('is the same when only the fetch time of the ticket differs', () => {
+    const later = { ...draft, origin: { ...origin, fetchedAt: '2027-01-02T00:00:00.000Z' } };
+    expect(draftKey('s', later)).toBe(draftKey('s', draft));
+  });
+
+  it('differs between tickets', () => {
+    expect(draftKey('s', { ...draft, url: `${draft.url}-2` })).not.toBe(draftKey('s', draft));
+  });
+
+  it('differs between task apps', () => {
+    expect(draftKey('other', draft)).not.toBe(draftKey('s', draft));
   });
 });
