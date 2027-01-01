@@ -70,12 +70,12 @@ You need [Nix](https://nixos.org/) with flakes enabled.
 Before you use the CalDAV channel: an Apple app-specific password is not limited to Reminders. It
 covers Calendar, Contacts and Mail for your whole Apple Account, and the extension stores it
 unencrypted on this device. You can revoke it at account.apple.com, under Sign-In and Security.
-Upgraded iCloud Reminders lists may not be reachable over CalDAV at all, so press "Test" first and
-use the Shortcut channel if it finds no lists. Finding lists is not proof: old lists may exist but
-hold only migration placeholders, so after your first send, check that the reminder actually
-appears in the Reminders app.
+On a tested iCloud account (2027-01-01), CalDAV reached only legacy copies of upgraded Reminders
+lists: each named with a trailing warning sign and holding Apple's placeholders. A reminder sent
+there is stored but never shows in the Reminders app. Use the Shortcut channel for iCloud
+Reminders; see decision 5 in `docs/ROADMAP.md`.
 `scripts/icloud-caldav-probe.sh` lists what your account exposes over CalDAV and, only if you confirm,
-writes one test reminder to your first list, reads it back and deletes it.
+writes one test reminder to the list you pick, reads it back and deletes it.
 
 ### Other browsers
 
