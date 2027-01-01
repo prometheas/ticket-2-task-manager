@@ -86,6 +86,8 @@ test('a GitHub issue is sent to Reminders', async () => {
   expect(stored).toHaveLength(1);
   expect(stored[0]).toContain(`SUMMARY:octo/demo#7: ${TITLE}\r\n`);
   expect(stored[0]).toContain(`URL:http://localhost:4173${ISSUE}\r\n`);
+  expect(stored[0]).toContain('X-T2TM-SOURCE:github\r\n');
+  expect(stored[0]).toContain('X-T2TM-TICKET:octo/demo#7\r\n');
 });
 
 test('a Jira ticket is sent to the same Reminders account', async () => {
@@ -94,4 +96,6 @@ test('a Jira ticket is sent to the same Reminders account', async () => {
   expect(stored).toHaveLength(2);
   expect(stored[1]).toContain(`SUMMARY:DEMO-42: ${TITLE}\r\n`);
   expect(stored[1]).toContain(`URL:http://localhost:4173${TICKET}\r\n`);
+  expect(stored[1]).toContain('X-T2TM-SOURCE:jira\r\n');
+  expect(stored[1]).toContain('X-T2TM-TICKET:DEMO-42\r\n');
 });

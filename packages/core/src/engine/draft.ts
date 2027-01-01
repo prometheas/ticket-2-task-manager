@@ -29,5 +29,6 @@ export function buildDraft(
     ...(template.carryDueDate && ticket.dueDate !== undefined && { dueDate: ticket.dueDate }),
     ...(template.carryPriority && level !== undefined && { priority: level }),
     flagged: false,
+    origin: { source: ticket.source, instance: ticket.instance, key: ticket.key, fetchedAt: ticket.fetchedAt },
   };
 }

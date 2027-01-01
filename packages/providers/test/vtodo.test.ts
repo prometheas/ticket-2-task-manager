@@ -12,6 +12,7 @@ const draft: TaskDraft = {
   tags: ['work', 'bug'],
   project: 'Work',
   flagged: true,
+  origin: { source: 'jira', instance: 'x.test', key: 'ABC-123', fetchedAt: '2026-12-31T11:59:58.123Z' },
 };
 
 const bytes = (s: string) => new TextEncoder().encode(s).length;
@@ -26,6 +27,10 @@ describe('vtodo', () => {
         'BEGIN:VTODO',
         'UID:t2tm-1',
         'DTSTAMP:20261231T120000Z',
+        'X-T2TM-SOURCE:jira',
+        'X-T2TM-INSTANCE:x.test',
+        'X-T2TM-TICKET:ABC-123',
+        'X-T2TM-SYNCED:20261231T115958Z',
         'SUMMARY:Fix login',
         'DESCRIPTION:Line one\\;\\nLine\\, two\\\\',
         'URL:https://x.test/t/1',
@@ -38,6 +43,16 @@ describe('vtodo', () => {
         '',
       ].join('\r\n'),
     );
+  });
+
+  it('escapes the origin like any text', () => {
+    const out = vtodo({ ...draft, origin: { ...draft.origin!, key: 'a;b,c' } }, meta);
+    expect(out).toContain('X-T2TM-TICKET:a\\;b\\,c\r\n');
+  });
+
+  it('writes no stamp without an origin', () => {
+    const { origin: _, ...plain } = draft;
+    expect(vtodo(plain, meta)).not.toContain('X-T2TM-');
   });
 
   it('folds long lines without splitting a character', () => {

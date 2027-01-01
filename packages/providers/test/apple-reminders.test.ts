@@ -31,6 +31,7 @@ const draft: TaskDraft = {
   tags: ['work', 'bug'],
   project: 'Work',
   flagged: true,
+  origin: { source: 'jira', instance: 'x.test', key: 'ABC-123', fetchedAt: '2026-12-31T11:59:58Z' },
 };
 const bare: TaskDraft = { title: 'T', note: '', url: '', tags: [], flagged: false };
 
@@ -139,6 +140,7 @@ describe('apple reminders send over CalDAV', () => {
     expect(put).toMatchObject({ method: 'PUT', url: `${LISTS}/work/${id}.ics` });
     expect(put.body).toContain(`\r\nUID:${id}\r\n`);
     expect(put.body).toContain('\r\nSUMMARY:Fix login & redirect\r\n');
+    expect(put.body).toContain('X-T2TM-TICKET:ABC-123\r\n');
     expect(calls[0]!.url).toBe('https://caldav.icloud.com/');
   });
 

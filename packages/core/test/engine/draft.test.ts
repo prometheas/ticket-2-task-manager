@@ -86,6 +86,7 @@ describe('buildDraft', () => {
       url: 'https://example.atlassian.net/browse/ABC-123',
       tags: [],
       flagged: false,
+      origin: { source: 'jira', instance: 'example.atlassian.net', key: 'ABC-123', fetchedAt: '2026-03-04T00:00:00Z' },
     });
   });
 
@@ -110,6 +111,7 @@ describe('buildDraft', () => {
       dueDate: '2026-04-01',
       priority: 'high',
       flagged: false,
+      origin: { source: 'jira', instance: 'example.atlassian.net', key: 'ABC-123', fetchedAt: '2026-03-04T00:00:00Z' },
     });
   });
 
@@ -144,5 +146,17 @@ describe('buildDraft', () => {
   it('ignores a priority with a label and no level', () => {
     const draft = buildDraft(ticket({ priority: { label: 'Whenever' } }), null, null, DEFAULT_TEMPLATE, NOW);
     expect(draft).not.toHaveProperty('priority');
+  });
+});
+
+describe('buildDraft origin', () => {
+  it('carries the ticket as the draft origin', () => {
+    const draft = buildDraft(ticket({ fetchedAt: '2026-03-04T05:06:07Z' }), tracker(), sink(), DEFAULT_TEMPLATE, NOW);
+    expect(draft.origin).toEqual({
+      source: 'jira',
+      instance: 'example.atlassian.net',
+      key: 'ABC-123',
+      fetchedAt: '2026-03-04T05:06:07Z',
+    });
   });
 });
