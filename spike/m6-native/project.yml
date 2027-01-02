@@ -1,0 +1,89 @@
+name: TicketToTaskSpike
+options:
+  bundleIdPrefix: io.github.prometheas
+  deploymentTarget:
+    macOS: "14.0"
+  xcodeVersion: "27.0"
+packages:
+  RemindersBridge:
+    path: RemindersBridge
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    CODE_SIGN_STYLE: Manual
+    CODE_SIGN_IDENTITY: ${CODE_SIGN_IDENTITY}
+    DEVELOPMENT_TEAM: ""
+    ENABLE_HARDENED_RUNTIME: YES
+    MARKETING_VERSION: "0.6.0-spike"
+    CURRENT_PROJECT_VERSION: "1"
+targets:
+  TicketToTask:
+    type: application
+    platform: macOS
+    sources: [Container/App.swift]
+    info:
+      path: Container/Info.plist
+      properties:
+        NSRemindersFullAccessUsageDescription: "Ticket to Task creates reminders from tickets and reads them back to tell you when a ticket changed. It never edits or deletes your reminders."
+        LSMinimumSystemVersion: "14.0"
+    entitlements:
+      path: Container/Container.entitlements
+      properties:
+        com.apple.security.app-sandbox: true
+        com.apple.security.personal-information.calendars: true
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: io.github.prometheas.ticket2task
+    dependencies:
+      - target: TicketToTask Extension
+        embed: true
+      - target: TicketToTaskHelper
+        embed: true
+        copy:
+          destination: executables
+          subpath: ../Helpers
+      - package: RemindersBridge
+        product: BridgeEventKit
+  TicketToTask Extension:
+    type: app-extension
+    platform: macOS
+    sources:
+      - Extension/SafariWebExtensionHandler.swift
+      - path: Extension/Resources
+        type: folder
+        buildPhase: resources
+    info:
+      path: Extension/Info.plist
+      properties:
+        NSRemindersFullAccessUsageDescription: "Ticket to Task creates reminders from tickets and reads them back to tell you when a ticket changed. It never edits or deletes your reminders."
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.Safari.web-extension
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).SafariWebExtensionHandler
+    entitlements:
+      path: Extension/Extension.entitlements
+      properties:
+        com.apple.security.app-sandbox: true
+        com.apple.security.personal-information.calendars: true
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: io.github.prometheas.ticket2task.Extension
+      PRODUCT_MODULE_NAME: TicketToTaskExtension
+    dependencies:
+      - package: RemindersBridge
+        product: BridgeEventKit
+      - sdk: SafariServices.framework
+  TicketToTaskHelper:
+    type: application
+    platform: macOS
+    sources: [Helper/main.swift]
+    info:
+      path: Helper/Info.plist
+      properties:
+        LSUIElement: true
+        NSRemindersFullAccessUsageDescription: "Ticket to Task Helper creates reminders from tickets for Zen and Chrome, and reads them back to tell you when a ticket changed. It never edits or deletes your reminders."
+    entitlements:
+      path: Helper/Helper.entitlements
+      properties: {}
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: io.github.prometheas.ticket2task.Helper
+    dependencies:
+      - package: RemindersBridge
+        product: BridgeEventKit
