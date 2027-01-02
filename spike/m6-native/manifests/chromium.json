@@ -1,0 +1,7 @@
+{
+  "name": "io.github.prometheas.ticket2task",
+  "description": "Ticket to Task native Reminders bridge",
+  "path": "__HELPER_PATH__",
+  "type": "stdio",
+  "allowed_origins": ["chrome-extension://__EXTENSION_ID__/"]
+}
